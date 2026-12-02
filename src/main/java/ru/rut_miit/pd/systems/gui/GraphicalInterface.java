@@ -1,8 +1,54 @@
 package ru.rut_miit.pd.systems.gui;
 
-import ru.rut_miit.pd.systems.dis.DataImitationSystem;
-import ru.rut_miit.pd.systems.dss.DataStorageSystem;
+import javafx.application.Platform;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import ru.rut_miit.pd.engine.Engine;
+import ru.rut_miit.pd.engine.EngineSystem;
+import ru.rut_miit.pd.systems.dps.event.DpsProcessingEvent;
 
-public class GraphicalInterface implements GraphicalUserInterface {
-    // todo
+public class GraphicalInterface extends EngineSystem implements GraphicalUserInterface {
+    private Stage stage;
+
+    public GraphicalInterface(Engine engine) {
+        super(engine);
+        getEngine().subscribe(DpsProcessingEvent.class, (DpsProcessingEvent event) -> Platform.runLater(() -> {
+            Boolean isProcessing = event.getData();
+            if (isProcessing) {
+                render(buildThinkingScene());
+            } else {
+                render(buildMainScene());
+            }
+        }));
+    }
+
+    public void attach(Stage stage) {
+        this.stage = stage;
+        render(buildMainScene());
+    }
+
+    public void render(Scene scene){
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    public Scene buildMainScene() {
+        Label label = new Label("Имитатор РУТ (МИИТ) / УВП-212");
+        Button clicker = new Button("Клик");
+        clicker.setOnAction(e -> System.out.println("CLICK"));
+        VBox root = new VBox(10, label, clicker);
+        return new Scene(root, 800, 600);
+    }
+
+    public Scene buildThinkingScene() {
+        Label label = new Label("Имитатор РУТ (МИИТ) / УВП-212 / ДУМАЕТ");
+        Button clicker = new Button("Клик");
+        clicker.setOnAction(e -> System.out.println("CLICK"));
+        VBox root = new VBox(10, label, clicker);
+        return new Scene(root, 800, 600);
+    }
+
 }
