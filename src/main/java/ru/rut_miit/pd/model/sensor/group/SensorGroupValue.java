@@ -8,13 +8,13 @@ import java.util.List;
 
 public class SensorGroupValue {
     private final Instant time;
-    private final List<SensorSystem> sensorSystems;
+    private final SensorGroup sensorGroup;
     private final double value;
     private final SystemStatus status;
 
-    public SensorGroupValue(Instant time, List<SensorSystem> sensorSystems, double value, SystemStatus status) {
+    public SensorGroupValue(Instant time, SensorGroup sensorGroup, double value, SystemStatus status) {
         this.time = time;
-        this.sensorSystems = sensorSystems;
+        this.sensorGroup = sensorGroup;
         this.value = value;
         this.status = status;
     }
@@ -23,8 +23,8 @@ public class SensorGroupValue {
         return time;
     }
 
-    public List<SensorSystem> getSensorSystems() {
-        return sensorSystems;
+    public SensorGroup getSensorGroup() {
+        return sensorGroup;
     }
 
     public double getValue() {

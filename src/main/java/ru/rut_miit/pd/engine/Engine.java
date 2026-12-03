@@ -6,6 +6,7 @@ import ru.rut_miit.pd.systems.dps.DataProcessing;
 import ru.rut_miit.pd.systems.dss.DataStorage;
 import ru.rut_miit.pd.systems.gui.GraphicalInterface;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.function.Consumer;
 
 public class Engine {
     ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+    Long executionDelay = 3L;
 
     private final DataImitation dataImitation;
     private final DataProcessing dataProcessing;
@@ -63,5 +65,13 @@ public class Engine {
 
     public void stop() {
         scheduler.close();
+    }
+
+    public Instant getTime(){
+        return Instant.now();
+    }
+
+    public Long getExecutionDelay() {
+        return executionDelay;
     }
 }
