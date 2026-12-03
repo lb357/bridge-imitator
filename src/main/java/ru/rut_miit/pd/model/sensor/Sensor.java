@@ -22,4 +22,17 @@ public class Sensor {
     public SensorFunctionType getSensorFunctionType() {
         return sensorFunctionType;
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj instanceof Sensor) {
+            return ((Sensor) obj).id == this.id;
+        }
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return id;
+    }
 }

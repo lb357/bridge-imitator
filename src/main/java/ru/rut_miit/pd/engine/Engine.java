@@ -14,16 +14,18 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 public class Engine {
-    ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     Long executionDelay = 3000L;
+    Level loggingLevel = Level.ALL;
 
     private final DataImitation dataImitation;
     private final DataProcessing dataProcessing;
     private final DataStorage dataStorage;
     private final GraphicalInterface graphicalInterface;
 
+    ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final Map<Class<? extends EngineEvent<?>>, List<Consumer<EngineEvent<?>>>> subscribers = new HashMap<>();
 
     public Engine() {
@@ -50,7 +52,7 @@ public class Engine {
         List<Consumer<EngineEvent<?>>> handlers = subscribers.get(engineEvent.getClass());
         if (handlers != null) {
             for (Consumer<EngineEvent<?>> handler : handlers) {
-                handler.accept(engineEvent); // без кастов, без @SuppressWarnings
+                handler.accept(engineEvent);
             }
         }
     }
@@ -73,5 +75,9 @@ public class Engine {
 
     public Long getExecutionDelay() {
         return executionDelay;
+    }
+
+    public Level getLoggingLevel() {
+        return loggingLevel;
     }
 }

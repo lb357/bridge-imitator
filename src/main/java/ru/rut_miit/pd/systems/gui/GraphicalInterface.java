@@ -11,6 +11,8 @@ import ru.rut_miit.pd.engine.EngineSystem;
 import ru.rut_miit.pd.systems.dps.event.DpsProcessingEvent;
 import ru.rut_miit.pd.systems.dss.event.DssUpdatedEvent;
 
+import java.util.logging.Level;
+
 public class GraphicalInterface extends EngineSystem implements GraphicalUserInterface {
     private Stage stage;
 
@@ -32,7 +34,7 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
     public Scene buildMainScene() {
         Label label = new Label("Имитатор РУТ (МИИТ) / УВП-212");
         Button clicker = new Button("Клик");
-        clicker.setOnAction(e -> System.out.println("CLICK"));
+        clicker.setOnAction(e -> getLogger().log(Level.INFO, "CLICK"));
         VBox root = new VBox(10, label, clicker);
         return new Scene(root, 800, 600);
     }
@@ -40,7 +42,7 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
     public Scene buildThinkingScene() {
         Label label = new Label("Имитатор РУТ (МИИТ) / УВП-212 / ДУМАЕТ");
         Button clicker = new Button("Клик");
-        clicker.setOnAction(e -> System.out.println("CLICK"));
+        clicker.setOnAction(e -> getLogger().log(Level.INFO, "CLICK"));
         VBox root = new VBox(10, label, clicker);
         return new Scene(root, 800, 600);
     }

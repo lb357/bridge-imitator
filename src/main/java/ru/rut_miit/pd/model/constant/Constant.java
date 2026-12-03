@@ -6,7 +6,7 @@ public class Constant<T> {
     private final T value;
     private final String unit;
 
-    public Constant(int id, String label, T value, String unit) {
+    protected Constant(int id, String label, T value, String unit) {
         this.id = id;
         this.label = label;
         this.value = value;
