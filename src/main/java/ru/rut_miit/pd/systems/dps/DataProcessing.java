@@ -129,7 +129,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
     }
 
     private SystemStatus getGroupStatus(Double value) {
-        if (value > 1.0) {
+        if (value >= 1.0) {
             return SystemStatus.ALERT;
         } else if (0.5 <= value && value < 1.0) {
             return SystemStatus.WARNING;
@@ -139,7 +139,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
     }
 
     private SystemStatus getSafetyStatus(Double value) {
-        if (value > 1.0) {
+        if (value >= 1.0) {
             return SystemStatus.ALERT;
         } else if (0.8 <= value && value < 1.0) {
             return SystemStatus.WARNING;
