@@ -16,7 +16,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
         super(engine);
         getEngine().getScheduler().scheduleWithFixedDelay(()->{
             getEngine().publish(new DpsScheduleEvent());
-        }, 1, getEngine().getExecutionDelay(), TimeUnit.SECONDS);
+        }, 1, getEngine().getExecutionDelay(), TimeUnit.MILLISECONDS);
 
         getEngine().subscribe(DpsScheduleEvent.class, this::onDpsSchedule);
     }

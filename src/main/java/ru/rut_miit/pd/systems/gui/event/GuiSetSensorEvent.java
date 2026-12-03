@@ -4,7 +4,7 @@ import ru.rut_miit.pd.dto.SensorSetter;
 import ru.rut_miit.pd.engine.EngineEvent;
 
 public class GuiSetSensorEvent extends EngineEvent<SensorSetter> {
-    // Вызывается GUI для передачи в СИД значений датчиков
+    /**Событие: Вызывается GUI для передачи в СИД значений датчиков*/
     public GuiSetSensorEvent(SensorSetter data) {
         super(data);
     }

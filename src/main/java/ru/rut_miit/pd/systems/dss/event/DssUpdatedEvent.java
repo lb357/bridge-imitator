@@ -4,6 +4,6 @@ import ru.rut_miit.pd.dto.FullSystemData;
 import ru.rut_miit.pd.engine.EngineEvent;
 
 public class DssUpdatedEvent extends EngineEvent<FullSystemData> {
-    // Вызывается в GUI при обновлении данных в СХД (включая первоначальную загрузку)
+    /**Событие: Вызывается в GUI при обновлении данных в СХД (включая первоначальную загрузку)*/
     public DssUpdatedEvent(FullSystemData data) {super(data);}
 }

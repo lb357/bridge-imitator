@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 public class Engine {
     ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    Long executionDelay = 3L;
+    Long executionDelay = 3000L;
 
     private final DataImitation dataImitation;
     private final DataProcessing dataProcessing;

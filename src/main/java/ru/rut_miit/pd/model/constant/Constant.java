@@ -1,6 +1,6 @@
 package ru.rut_miit.pd.model.constant;
 
-public class Constant<T extends Number> {
+public class Constant<T> {
     private final int id;
     private final String label;
     private final T value;
