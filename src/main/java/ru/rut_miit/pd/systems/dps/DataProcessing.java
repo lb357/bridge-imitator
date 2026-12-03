@@ -4,6 +4,8 @@ import ru.rut_miit.pd.engine.Engine;
 import ru.rut_miit.pd.engine.EngineSystem;
 import ru.rut_miit.pd.systems.dps.event.DpsProcessingEvent;
 import ru.rut_miit.pd.systems.dps.event.DpsScheduleEvent;
+import ru.rut_miit.pd.systems.dss.event.DssDataEvent;
+import ru.rut_miit.pd.systems.dss.event.DssInstantsEvent;
 
 import java.util.concurrent.TimeUnit;
 
@@ -16,7 +18,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
             getEngine().publish(new DpsScheduleEvent());
         }, 1, getEngine().getExecutionDelay(), TimeUnit.SECONDS);
 
-        getEngine().subscribe(DpsScheduleEvent.class, this::onSchedule);
+        getEngine().subscribe(DpsScheduleEvent.class, this::onDpsSchedule);
     }
 
     public void process() {
@@ -25,7 +27,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
         setProcessing(false);
     }
 
-    public void onSchedule(DpsScheduleEvent event) {
+    public void onDpsSchedule(DpsScheduleEvent event) {
         try {
             System.out.println("Scheduled");
             if (!isProcessing()) {
@@ -34,6 +36,16 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    @Override
+    public void onDssData(DssDataEvent event) {
+        //todo
+    }
+
+    @Override
+    public void onDssInstants(DssInstantsEvent event) {
+        //todo
     }
 
     public void setProcessing(boolean inProcess) {

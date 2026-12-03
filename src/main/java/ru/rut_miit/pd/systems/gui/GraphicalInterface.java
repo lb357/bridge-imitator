@@ -9,20 +9,14 @@ import javafx.stage.Stage;
 import ru.rut_miit.pd.engine.Engine;
 import ru.rut_miit.pd.engine.EngineSystem;
 import ru.rut_miit.pd.systems.dps.event.DpsProcessingEvent;
+import ru.rut_miit.pd.systems.dss.event.DssUpdatedEvent;
 
 public class GraphicalInterface extends EngineSystem implements GraphicalUserInterface {
     private Stage stage;
 
     public GraphicalInterface(Engine engine) {
         super(engine);
-        getEngine().subscribe(DpsProcessingEvent.class, (DpsProcessingEvent event) -> Platform.runLater(() -> {
-            Boolean isProcessing = event.getData();
-            if (isProcessing) {
-                render(buildThinkingScene());
-            } else {
-                render(buildMainScene());
-            }
-        }));
+        getEngine().subscribe(DpsProcessingEvent.class, this::onDpsProcessing);
     }
 
     public void attach(Stage stage) {
@@ -51,4 +45,20 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
         return new Scene(root, 800, 600);
     }
 
+    @Override
+    public void onDpsProcessing(DpsProcessingEvent event) {
+        Platform.runLater(() -> {
+            Boolean isProcessing = event.getData();
+            if (isProcessing) {
+                render(buildThinkingScene());
+            } else {
+                render(buildMainScene());
+            }
+        });
+    }
+
+    @Override
+    public void onDssUpdated(DssUpdatedEvent event) {
+        //todo
+    }
 }
