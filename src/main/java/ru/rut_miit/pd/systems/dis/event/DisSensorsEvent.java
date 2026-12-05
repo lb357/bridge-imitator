@@ -1,6 +1,5 @@
 package ru.rut_miit.pd.systems.dis.event;
 
-import ru.rut_miit.pd.dto.ConstantSetter;
 import ru.rut_miit.pd.dto.SensorSetter;
 import ru.rut_miit.pd.engine.EngineEvent;
 
