@@ -177,13 +177,13 @@ public class AnalysisPanel extends VBox {
     private HBox buildTrendLegend() {
         trendFactLine.setStroke(trendLineColor());
         trendFactLine.setStrokeWidth(2.0);
-        Label factLbl = new Label("факт");
+        Label factLbl = new Label("Фактический");
         factLbl.getStyleClass().add("muted-text");
 
         trendForecastLine.setStroke(forecastLineColor());
         trendForecastLine.setStrokeWidth(1.8);
         trendForecastLine.getStrokeDashArray().setAll(4.0, 3.0);
-        Label forecastLbl = new Label("прогноз");
+        Label forecastLbl = new Label("Прогнозируемый");
         forecastLbl.getStyleClass().add("muted-text");
 
         HBox legend = new HBox(8, trendFactLine, factLbl, trendForecastLine, forecastLbl);
