@@ -99,7 +99,7 @@
 }
 
 .dot-idle {
-    -fx-fill: #8d96a3;
+    -fx-fill: #1e7e49;
 }
 
 .dot-processing {
@@ -315,6 +315,14 @@
 
 .text-field:focused, .combo-box:focused {
     -fx-border-color: #1f3a5f;
+}
+
+.readonly-field,
+.readonly-field:focused {
+    -fx-background-color: #f0f2f5;
+    -fx-border-color: #c5ccd4;
+    -fx-text-fill: #4b5563;
+    -fx-cursor: default;
 }
 
 .combo-box {
@@ -713,7 +721,7 @@
 }
 
 .dark-theme .dot-idle {
-    -fx-fill: #7d8796;
+    -fx-fill: #34b36d;
 }
 
 .dark-theme .dot-processing {
@@ -871,6 +879,14 @@
 .dark-theme .text-field:focused,
 .dark-theme .combo-box:focused {
     -fx-border-color: #5b9bd5;
+}
+
+.dark-theme .readonly-field,
+.dark-theme .readonly-field:focused {
+    -fx-background-color: #1c212b;
+    -fx-border-color: #323946;
+    -fx-text-fill: #98a2b0;
+    -fx-cursor: default;
 }
 
 .dark-theme .combo-box .list-cell {

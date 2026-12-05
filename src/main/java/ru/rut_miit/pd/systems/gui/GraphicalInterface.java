@@ -379,14 +379,15 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
                 latest != null && latest.constants() != null ? latest.constants() : List.of();
         File target = chooseSaveFile(
                 "Экспорт констант",
-                "bridge-constants-" + FILE_STAMP_FMT.format(LocalDateTime.now()) + ".csv",
+                "bridge-constants-" + FILE_STAMP_FMT.format(LocalDateTime.now()) + ".json",
+                new FileChooser.ExtensionFilter("JSON (*.json)", "*.json"),
                 new FileChooser.ExtensionFilter("CSV (*.csv)", "*.csv")
         );
         if (target == null) {
             return;
         }
         try {
-            GuiExporter.exportConstantsCsv(target.toPath(), constants);
+            GuiExporter.exportConstants(target.toPath(), constants);
             showToast("Константы экспортированы: " + target.getName());
         } catch (IOException ex) {
             showError("Ошибка экспорта констант", ex.getMessage());
@@ -399,14 +400,15 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
                 latest != null && latest.sensorValues() != null ? latest.sensorValues() : List.of();
         File target = chooseSaveFile(
                 "Экспорт показаний датчиков",
-                "environment-sensors-" + FILE_STAMP_FMT.format(LocalDateTime.now()) + ".csv",
+                "environment-sensors-" + FILE_STAMP_FMT.format(LocalDateTime.now()) + ".json",
+                new FileChooser.ExtensionFilter("JSON (*.json)", "*.json"),
                 new FileChooser.ExtensionFilter("CSV (*.csv)", "*.csv")
         );
         if (target == null) {
             return;
         }
         try {
-            GuiExporter.exportSensorsCsv(target.toPath(), sensors);
+            GuiExporter.exportSensors(target.toPath(), sensors);
             showToast("Показания экспортированы: " + target.getName());
         } catch (IOException ex) {
             showError("Ошибка экспорта показаний", ex.getMessage());

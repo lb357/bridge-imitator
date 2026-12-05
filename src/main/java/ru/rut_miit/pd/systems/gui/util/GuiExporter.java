@@ -47,6 +47,126 @@ public final class GuiExporter {
     private GuiExporter() {
     }
 
+    public static void exportConstants(Path target, List<Constant<?>> constants) throws IOException {
+        String fileName = target.getFileName().toString().toLowerCase();
+        if (fileName.endsWith(".csv")) {
+            exportConstantsCsv(target, constants);
+            return;
+        }
+        exportConstantsJson(target, constants);
+    }
+
+    public static void exportConstantsJson(Path target, List<Constant<?>> constants) throws IOException {
+        Map<Integer, Constant<?>> byId = new TreeMap<>();
+        if (constants != null) {
+            for (Constant<?> c : constants) {
+                if (c != null) {
+                    byId.put(c.getId(), c);
+                }
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\n");
+        int i = 0;
+        for (Constant<?> c : byId.values()) {
+            if (i > 0) {
+                sb.append(",\n");
+            }
+            sb.append("  \"").append(c.getId()).append("\": ");
+            if (c instanceof DoubleConstant dc) {
+                sb.append(formatJsonNumber(dc.getValue()));
+            } else if (c instanceof TableConstant tc) {
+                Map<Integer, Double> sorted = tc.getValue() != null ? new TreeMap<>(tc.getValue()) : Map.of();
+                sb.append("{");
+                if (!sorted.isEmpty()) {
+                    sb.append("\n");
+                    int j = 0;
+                    for (Map.Entry<Integer, Double> e : sorted.entrySet()) {
+                        if (j > 0) {
+                            sb.append(",\n");
+                        }
+                        sb.append("    \"").append(e.getKey()).append("\": ").append(formatJsonNumber(e.getValue()));
+                        j++;
+                    }
+                    sb.append("\n  ");
+                }
+                sb.append("}");
+            } else {
+                sb.append("null");
+            }
+            i++;
+        }
+        if (!byId.isEmpty()) {
+            sb.append("\n");
+        }
+        sb.append("}\n");
+
+        writeUtf8(target, sb.toString());
+    }
+
+    public static void exportSensors(Path target, List<SensorValue> sensorValues) throws IOException {
+        String fileName = target.getFileName().toString().toLowerCase();
+        if (fileName.endsWith(".csv")) {
+            exportSensorsCsv(target, sensorValues);
+            return;
+        }
+        exportSensorsJson(target, sensorValues);
+    }
+
+    public static void exportSensorsJson(Path target, List<SensorValue> sensorValues) throws IOException {
+        Map<Integer, Map<Instant, Double>> grouped = new TreeMap<>();
+        if (sensorValues != null) {
+            for (SensorValue sv : sensorValues) {
+                if (sv == null || sv.getSensor() == null || sv.getTime() == null) {
+                    continue;
+                }
+                grouped.computeIfAbsent(sv.getSensor().getId(), k -> new TreeMap<>())
+                        .put(sv.getTime(), sv.getValue());
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\n");
+        int i = 0;
+        for (Map.Entry<Integer, Map<Instant, Double>> sensorEntry : grouped.entrySet()) {
+            if (i > 0) {
+                sb.append(",\n");
+            }
+            sb.append("  \"").append(sensorEntry.getKey()).append("\": {");
+            Map<Instant, Double> series = sensorEntry.getValue();
+            if (!series.isEmpty()) {
+                sb.append("\n");
+                int j = 0;
+                for (Map.Entry<Instant, Double> point : series.entrySet()) {
+                    if (j > 0) {
+                        sb.append(",\n");
+                    }
+                    sb.append("    \"").append(point.getKey().toString()).append("\": ")
+                            .append(formatJsonNumber(point.getValue()));
+                    j++;
+                }
+                sb.append("\n  ");
+            }
+            sb.append("}");
+            i++;
+        }
+        if (!grouped.isEmpty()) {
+            sb.append("\n");
+        }
+        sb.append("}\n");
+
+        writeUtf8(target, sb.toString());
+    }
+
+    private static String formatJsonNumber(Double val) {
+        if (val == null || !Double.isFinite(val)) {
+            return "null";
+        }
+        double clean = (val == 0.0) ? 0.0 : val;
+        return Double.toString(clean);
+    }
+
     public static void exportConstantsCsv(Path target, List<Constant<?>> constants) throws IOException {
         List<String> lines = new ArrayList<>();
         lines.add("ID;Название;Тип;Значение;Ед. изм.");

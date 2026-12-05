@@ -83,7 +83,6 @@ public class InputPanel extends VBox {
     private Map<Integer, Double> manualTableBuffer = new LinkedHashMap<>();
     private boolean currentConstantIsTable = false;
     private boolean syncingConstCombo = false;
-    private boolean syncingConstForm = false;
 
     // Environment sensors tab
     private final Map<Integer, Sensor> knownSensors = new LinkedHashMap<>();
@@ -202,7 +201,7 @@ public class InputPanel extends VBox {
         Label manualTitle = new Label("ЗАДАТЬ КОНСТАНТУ");
         manualTitle.getStyleClass().add("section-label");
 
-        constCombo.setPromptText("Выбрать константу…");
+        constCombo.setPromptText("Выбрать константу");
         constCombo.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(constCombo, Priority.ALWAYS);
         constCombo.setConverter(new StringConverter<>() {
@@ -226,12 +225,9 @@ public class InputPanel extends VBox {
         constIdField.setPromptText("ID");
         constIdField.setPrefWidth(64);
         constIdField.setMinWidth(Region.USE_PREF_SIZE);
-        constIdField.textProperty().addListener((obs, oldV, newV) -> {
-            if (syncingConstForm) {
-                return;
-            }
-            onConstantIdTyped(newV);
-        });
+        constIdField.setEditable(false);
+        constIdField.setFocusTraversable(false);
+        constIdField.getStyleClass().add("readonly-field");
 
         HBox constSelectRow = new HBox(7, constCombo, constIdField);
         constSelectRow.setAlignment(Pos.CENTER_LEFT);
@@ -307,47 +303,17 @@ public class InputPanel extends VBox {
         constUnitLabel.setManaged(showUnit);
     }
 
-    private void onConstantIdTyped(String rawId) {
-        Constant<?> known = null;
-        if (rawId != null && !rawId.isBlank()) {
-            try {
-                known = knownConstants.get(Integer.parseInt(rawId.trim()));
-            } catch (NumberFormatException ignored) {
-                known = null;
-            }
-        }
-
-        syncingConstCombo = true;
-        try {
-            constCombo.setValue(known);
-        } finally {
-            syncingConstCombo = false;
-        }
-
-        if (known instanceof TableConstant tc) {
-            manualTableBuffer = tc.getValue() != null ? new LinkedHashMap<>(tc.getValue()) : new LinkedHashMap<>();
-            editTableBtn.setText("Редактировать таблицу (" + manualTableBuffer.size() + ")");
-            setConstantMode(true, tc.getUnit());
-        } else if (known instanceof DoubleConstant dc) {
-            setConstantMode(false, dc.getUnit());
-        } else {
-            setConstantMode(false, null);
-        }
-    }
-
     private void loadConstantIntoForm(Constant<?> c) {
         if (c == null) {
             return;
         }
         constFormError.setText("");
-        syncingConstForm = true;
         syncingConstCombo = true;
         try {
             constIdField.setText(String.valueOf(c.getId()));
             constCombo.setValue(knownConstants.getOrDefault(c.getId(), c));
         } finally {
             syncingConstCombo = false;
-            syncingConstForm = false;
         }
         if (c instanceof DoubleConstant dc) {
             setConstantMode(false, dc.getUnit());
@@ -380,7 +346,7 @@ public class InputPanel extends VBox {
         try {
             id = Integer.parseInt(constIdField.getText().trim());
         } catch (NumberFormatException ex) {
-            constFormError.setText("Укажите целочисленный ID константы.");
+            constFormError.setText("Выберите константу из списка или таблицы.");
             return;
         }
         Constant<?> known = knownConstants.get(id);
@@ -407,7 +373,7 @@ public class InputPanel extends VBox {
         Label formTitle = new Label("ВВОД ПОКАЗАНИЯ ДАТЧИКА");
         formTitle.getStyleClass().add("section-label");
 
-        sensorCombo.setPromptText("Выбрать датчик…");
+        sensorCombo.setPromptText("Выбрать датчик");
         sensorCombo.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(sensorCombo, Priority.ALWAYS);
         sensorCombo.setConverter(new StringConverter<>() {
@@ -432,14 +398,9 @@ public class InputPanel extends VBox {
         sensorIdField.setPromptText("ID");
         sensorIdField.setPrefWidth(64);
         sensorIdField.setMinWidth(Region.USE_PREF_SIZE);
-        sensorIdField.textProperty().addListener((obs, oldV, newV) -> {
-            try {
-                int id = Integer.parseInt(newV.trim());
-                updateSensorHint(knownSensors.get(id));
-            } catch (NumberFormatException ignored) {
-                updateSensorHint(null);
-            }
-        });
+        sensorIdField.setEditable(false);
+        sensorIdField.setFocusTraversable(false);
+        sensorIdField.getStyleClass().add("readonly-field");
 
         HBox row1 = new HBox(7, sensorCombo, sensorIdField);
         row1.setAlignment(Pos.CENTER_LEFT);
@@ -571,7 +532,7 @@ public class InputPanel extends VBox {
         try {
             id = Integer.parseInt(sensorIdField.getText().trim());
         } catch (NumberFormatException ex) {
-            sensorFormError.setText("Укажите целочисленный ID датчика.");
+            sensorFormError.setText("Выберите датчик из списка или таблицы.");
             return;
         }
 
@@ -605,19 +566,19 @@ public class InputPanel extends VBox {
     }
 
     private void buildBottomActions() {
-        MenuItem loadConstItem = new MenuItem("Константы…");
+        MenuItem loadConstItem = new MenuItem("Константы");
         loadConstItem.setOnAction(e -> chooseInputFile("Файл констант", file -> {
             fileNoteLabel.setText("Файл: " + file.getName() + " (константы)");
             actions.onSetConstantFile(file.getAbsolutePath());
         }));
 
-        MenuItem loadPostItem = new MenuItem("Датчики: постобработка…");
+        MenuItem loadPostItem = new MenuItem("Датчики: постобработка");
         loadPostItem.setOnAction(e -> chooseInputFile("Файл датчиков (постобработка)", file -> {
             fileNoteLabel.setText("Файл: " + file.getName() + " (постобработка)");
             actions.onSetSensorFilePost(file.getAbsolutePath());
         }));
 
-        MenuItem loadLiveItem = new MenuItem("Датчики: реальное время…");
+        MenuItem loadLiveItem = new MenuItem("Датчики: реальное время");
         loadLiveItem.setOnAction(e -> chooseInputFile("Файл датчиков (реальное время)", file -> {
             fileNoteLabel.setText("Файл: " + file.getName() + " (реальное время)");
             actions.onSetSensorFileNow(file.getAbsolutePath());
@@ -626,10 +587,10 @@ public class InputPanel extends VBox {
         MenuButton loadBtn = new MenuButton("Загрузить", null, loadConstItem, loadPostItem, loadLiveItem);
         loadBtn.getStyleClass().add("btn");
 
-        MenuItem exportConstItem = new MenuItem("Константы (.csv)");
+        MenuItem exportConstItem = new MenuItem("Константы (.json)");
         exportConstItem.setOnAction(e -> actions.onExportConstants());
 
-        MenuItem exportSensorsItem = new MenuItem("Датчики (.csv)");
+        MenuItem exportSensorsItem = new MenuItem("Датчики (.json)");
         exportSensorsItem.setOnAction(e -> actions.onExportSensors());
 
         MenuButton exportBtn = new MenuButton("Экспорт", null, exportConstItem, exportSensorsItem);
@@ -655,7 +616,7 @@ public class InputPanel extends VBox {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(title);
         chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Файлы данных (*.csv, *.json, *.txt)", "*.csv", "*.json", "*.txt"),
+                new FileChooser.ExtensionFilter("Файлы JSON (*.json)", "*.json"),
                 new FileChooser.ExtensionFilter("Все файлы", "*.*")
         );
         Window owner = getScene() != null ? getScene().getWindow() : null;
@@ -777,12 +738,7 @@ public class InputPanel extends VBox {
         manualTableBuffer.clear();
         editTableBtn.setText("Редактировать таблицу (0)");
         setConstantMode(false, null);
-        syncingConstForm = true;
-        try {
-            constIdField.clear();
-        } finally {
-            syncingConstForm = false;
-        }
+        constIdField.clear();
         constValueField.clear();
         constFormError.setText("");
         sensorIdField.clear();
