@@ -1,0 +1,293 @@
+package ru.rut_miit.pd.systems.gui.model;
+
+import ru.rut_miit.pd.dto.FullSystemData;
+import ru.rut_miit.pd.model.SafetyValue;
+import ru.rut_miit.pd.model.SystemStatus;
+import ru.rut_miit.pd.model.TrendValue;
+import ru.rut_miit.pd.model.sensor.group.SensorGroup;
+import ru.rut_miit.pd.model.sensor.group.SensorGroupValue;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+
+/**
+ * Локальное хранилище временных рядов ГПИ для графиков и аналитических отчётов.
+ * Наполняется по событиям DssUpdatedEvent и очищается при GuiResetEvent.
+ */
+public class GuiHistoryStore {
+    private static final int MAX_HISTORY_POINTS = 5000;
+
+    public enum TimeInterval {
+        ALL("Всё время", null),
+        HOUR_1("1 час", Duration.ofHours(1)),
+        HOURS_24("24 часа", Duration.ofHours(24)),
+        DAYS_7("7 дней", Duration.ofDays(7)),
+        DAYS_30("30 дней", Duration.ofDays(30));
+
+        private final String label;
+        private final Duration duration;
+
+        TimeInterval(String label, Duration duration) {
+            this.label = label;
+            this.duration = duration;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public Duration getDuration() {
+            return duration;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    public record GroupPoint(int id, String label, double percent, double warningPercent, SystemStatus status) {
+    }
+
+    public record Snapshot(
+            Instant time,
+            Double safetyPercent,
+            SystemStatus safetyStatus,
+            Double trendPercent,
+            Map<Integer, GroupPoint> groups
+    ) {
+    }
+
+    public record TimeValuePoint(Instant time, double value) {
+    }
+
+    public record LinearRegressionResult(
+            double slopePerSecond,
+            Instant forecastEndTime,
+            double forecastEndValue,
+            List<TimeValuePoint> forecastPoints,
+            Duration horizon
+    ) {
+    }
+
+    private final TreeMap<Instant, Snapshot> history = new TreeMap<>();
+    private final Map<Integer, String> knownGroups = new LinkedHashMap<>();
+    private final Map<Integer, Double> groupWarningPercents = new LinkedHashMap<>();
+    private FullSystemData latestData;
+    private Instant lastUpdatedAt;
+
+    public void recordUpdate(FullSystemData data) {
+        if (data == null) {
+            return;
+        }
+        this.latestData = data;
+        this.lastUpdatedAt = Instant.now();
+
+        Instant timestamp = extractTimestamp(data);
+        SafetyValue safety = data.safetyValue();
+        TrendValue trend = data.trendValue();
+        List<SensorGroupValue> groupValues = data.sensorGroupValues();
+
+        boolean hasAnalyticsData = safety != null
+                || trend != null
+                || (groupValues != null && !groupValues.isEmpty());
+        if (!hasAnalyticsData) {
+            return;
+        }
+        if (timestamp == null) {
+            timestamp = Instant.now();
+        }
+
+        Map<Integer, GroupPoint> groupMap = new LinkedHashMap<>();
+        if (groupValues != null) {
+            for (SensorGroupValue gv : groupValues) {
+                if (gv == null || gv.getSensorGroup() == null) {
+                    continue;
+                }
+                SensorGroup group = gv.getSensorGroup();
+                String label = group.getLabel() != null ? group.getLabel() : ("Группа " + group.getId());
+                double warningPercent = group.getWarningValue() * 100.0;
+                knownGroups.put(group.getId(), label);
+                groupWarningPercents.put(group.getId(), warningPercent);
+                groupMap.put(
+                        group.getId(),
+                        new GroupPoint(group.getId(), label, gv.getValue() * 100.0, warningPercent, gv.getStatus())
+                );
+            }
+        }
+
+        Double safetyPercent = safety != null ? safety.getValue() * 100.0 : null;
+        SystemStatus safetyStatus = safety != null ? safety.getStatus() : null;
+        Double trendPercent = trend != null ? trend.getValue() * 100.0 : null;
+
+        Snapshot snapshot = new Snapshot(
+                timestamp,
+                safetyPercent,
+                safetyStatus,
+                trendPercent,
+                Collections.unmodifiableMap(groupMap)
+        );
+        history.put(timestamp, snapshot);
+        while (history.size() > MAX_HISTORY_POINTS) {
+            history.remove(history.firstKey());
+        }
+    }
+
+    private Instant extractTimestamp(FullSystemData data) {
+        if (data.safetyValue() != null && data.safetyValue().getTime() != null) {
+            return data.safetyValue().getTime();
+        }
+        if (data.trendValue() != null && data.trendValue().getTime() != null) {
+            return data.trendValue().getTime();
+        }
+        if (data.sensorGroupValues() != null) {
+            for (SensorGroupValue gv : data.sensorGroupValues()) {
+                if (gv != null && gv.getTime() != null) {
+                    return gv.getTime();
+                }
+            }
+        }
+        return null;
+    }
+
+    public void clear() {
+        history.clear();
+        knownGroups.clear();
+        groupWarningPercents.clear();
+        latestData = null;
+        lastUpdatedAt = null;
+    }
+
+    public FullSystemData getLatestData() {
+        return latestData;
+    }
+
+    public Instant getLastUpdatedAt() {
+        return lastUpdatedAt;
+    }
+
+    public Map<Integer, String> getKnownGroups() {
+        return Collections.unmodifiableMap(knownGroups);
+    }
+
+    public Map<Integer, Double> getGroupWarningPercents() {
+        return Collections.unmodifiableMap(groupWarningPercents);
+    }
+
+    /**
+     * Фильтрует историю относительно последней зафиксированной точки в истории,
+     * чтобы исторические данные постобработки корректно отображались в любом интервале.
+     */
+    public List<Snapshot> getFilteredSnapshots(TimeInterval interval) {
+        if (history.isEmpty()) {
+            return List.of();
+        }
+        if (interval == null || interval.getDuration() == null) {
+            return List.copyOf(history.values());
+        }
+        Instant latestTime = history.lastKey();
+        Instant cutoff = latestTime.minus(interval.getDuration());
+        return List.copyOf(history.tailMap(cutoff, true).values());
+    }
+
+    public List<TimeValuePoint> getTrendSeries(List<Snapshot> snapshots) {
+        List<TimeValuePoint> result = new ArrayList<>();
+        for (Snapshot s : snapshots) {
+            if (s.trendPercent() != null && Double.isFinite(s.trendPercent())) {
+                result.add(new TimeValuePoint(s.time(), s.trendPercent()));
+            }
+        }
+        return result;
+    }
+
+    public List<TimeValuePoint> getSafetySeries(List<Snapshot> snapshots) {
+        List<TimeValuePoint> result = new ArrayList<>();
+        for (Snapshot s : snapshots) {
+            if (s.safetyPercent() != null && Double.isFinite(s.safetyPercent())) {
+                result.add(new TimeValuePoint(s.time(), s.safetyPercent()));
+            }
+        }
+        return result;
+    }
+
+    public List<TimeValuePoint> getGroupSeries(List<Snapshot> snapshots, int groupId) {
+        List<TimeValuePoint> result = new ArrayList<>();
+        for (Snapshot s : snapshots) {
+            GroupPoint gp = s.groups().get(groupId);
+            if (gp != null && Double.isFinite(gp.percent())) {
+                result.add(new TimeValuePoint(s.time(), gp.percent()));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Линейная регрессия МНК по точкам тренда S и построение прогноза вперёд.
+     */
+    public Optional<LinearRegressionResult> computeLinearExtrapolation(List<TimeValuePoint> points) {
+        if (points == null || points.size() < 2) {
+            return Optional.empty();
+        }
+
+        Instant t0 = points.getFirst().time();
+        Instant lastTime = points.getLast().time();
+        double spanSeconds = Duration.between(t0, lastTime).toMillis() / 1000.0;
+        if (spanSeconds <= 0.0) {
+            return Optional.empty();
+        }
+
+        int n = points.size();
+        double sumX = 0.0;
+        double sumY = 0.0;
+        double[] xs = new double[n];
+        double[] ys = new double[n];
+        for (int i = 0; i < n; i++) {
+            TimeValuePoint p = points.get(i);
+            xs[i] = Duration.between(t0, p.time()).toMillis() / 1000.0;
+            ys[i] = p.value();
+            sumX += xs[i];
+            sumY += ys[i];
+        }
+
+        double meanX = sumX / n;
+        double meanY = sumY / n;
+        double sxx = 0.0;
+        double sxy = 0.0;
+        for (int i = 0; i < n; i++) {
+            double dx = xs[i] - meanX;
+            sxx += dx * dx;
+            sxy += dx * (ys[i] - meanY);
+        }
+        if (sxx <= 1e-9) {
+            return Optional.empty();
+        }
+
+        double slope = sxy / sxx;
+        double intercept = meanY - slope * meanX;
+        double xLast = xs[n - 1];
+
+        long horizonSeconds = Math.max(3600L, Math.round(spanSeconds * 0.25));
+        Duration horizon = Duration.ofSeconds(horizonSeconds);
+
+        List<TimeValuePoint> forecast = new ArrayList<>();
+        forecast.add(new TimeValuePoint(lastTime, points.getLast().value()));
+
+        int steps = 4;
+        for (int i = 1; i <= steps; i++) {
+            long dtSec = Math.round(horizonSeconds * (i / (double) steps));
+            Instant ft = lastTime.plusSeconds(dtSec);
+            double fv = Math.max(0.0, intercept + slope * (xLast + dtSec));
+            forecast.add(new TimeValuePoint(ft, fv));
+        }
+
+        TimeValuePoint end = forecast.getLast();
+        return Optional.of(new LinearRegressionResult(slope, end.time(), end.value(), forecast, horizon));
+    }
+}
