@@ -11,12 +11,14 @@ public class SensorGroup {
     private final String label;
     private final List<SensorSystem> sensorSystems;
     private final Map<SystemStatus, String> instructions;
+    private final double warningValue;
 
-    public SensorGroup(int id, String label, List<SensorSystem> sensorSystems, Map<SystemStatus, String> instructions) {
+    public SensorGroup(int id, String label, List<SensorSystem> sensorSystems, Map<SystemStatus, String> instructions, double warningValue) {
         this.id = id;
         this.label = label;
         this.sensorSystems = sensorSystems;
         this.instructions = instructions;
+        this.warningValue = warningValue;
     }
 
     public int getId() {
@@ -33,5 +35,9 @@ public class SensorGroup {
 
     public Map<SystemStatus, String> getInstructions() {
         return instructions;
+    }
+
+    public double getWarningValue() {
+        return warningValue;
     }
 }

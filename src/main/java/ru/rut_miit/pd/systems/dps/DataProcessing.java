@@ -65,7 +65,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
             if (!groupSensorSystemValues.isEmpty()) {
                 double sensorGroupValue = groupSensorSystemValues.stream().mapToDouble(SensorSystemValue::getValue).max().getAsDouble();
                 sensorGroupValues.add(
-                        new SensorGroupValue(time, sensorGroup, sensorGroupValue, getGroupStatus(sensorGroupValue))
+                        new SensorGroupValue(time, sensorGroup, sensorGroupValue, getGroupStatus(sensorGroupValue, sensorGroup.getWarningValue()))
                 );
             }
             sensorSystemValues.addAll(groupSensorSystemValues);
@@ -128,10 +128,10 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
         return null;
     }
 
-    private SystemStatus getGroupStatus(Double value) {
+    private SystemStatus getGroupStatus(Double value, Double warningValue) {
         if (value >= 1.0) {
             return SystemStatus.ALERT;
-        } else if (0.5 <= value && value < 1.0) {
+        } else if (warningValue <= value && value < 1.0) {
             return SystemStatus.WARNING;
         } else {
             return SystemStatus.NORMAL;
