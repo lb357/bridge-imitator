@@ -519,8 +519,8 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
                 List.of(s01, s02),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
-                        SystemStatus.WARNING, "<WARNING-BRIDGE-DEFORMATION>",
-                        SystemStatus.ALERT, "<ALERT-BRIDGE-DEFORMATION>"
+                        SystemStatus.WARNING, "Сообщить мостовому мастеру и начальнику участка о необходимости внеочередного осмотра несущих элементов, передать заявку в мостоиспытательную станцию на оценку запаса прочности.",
+                        SystemStatus.ALERT, "Немедленно сообщить начальнику дистанции и передать диспетчеру требование остановить движение по мосту до обследования мостоиспытательной станцией."
                 ),
                 0.80
         );
@@ -530,8 +530,8 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
                 List.of(s03, s04),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
-                        SystemStatus.WARNING, "<WARNING-BRIDGE-DEFLECTION>",
-                        SystemStatus.ALERT, "<ALERT-BRIDGE-DEFLECTION>"
+                        SystemStatus.WARNING, "Сообщить начальнику участка или мастеру о необходимости направить на мост мостовую бригаду дистанции инженерных сооружений для оценки состояния.",
+                        SystemStatus.ALERT, "Немедленно сообщить начальнику дистанции и передать диспетчеру требование остановить движение по мосту до оценки состояния."
                 ),
                 0.85
         );
@@ -541,41 +541,41 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
                 List.of(s05),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
-                        SystemStatus.WARNING, "<WARNING-BRIDGE-LVDT>",
-                        SystemStatus.ALERT, "<ALERT-BRIDGE-LVDT>"
+                        SystemStatus.WARNING, "Сообщить обходчику или мастеру о необходимости осмотра шва (зазор, повреждения, удары при проходе поезда).",
+                        SystemStatus.ALERT, "Запросить у диспетчера снижение скорости на мосту и вызвать бригаду на срочный ремонт; при угрозе безопасности по оценке мастера передать диспетчеру требование закрыть движение."
                 ),
                 0.80
         );
 
         SensorGroup g04 = new SensorGroup(
-                4, "Состояние опор (смещение dN)",
+                4, "Продольное состояние опор",
                 List.of(s06),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
-                        SystemStatus.WARNING, "<WARNING-BRIDGE-dN>",
-                        SystemStatus.ALERT, "<ALERT-BRIDGE-dN>"
+                        SystemStatus.WARNING, "Сообщить мастеру или бригаде о необходимости проверки наклона, осадки и подмыва опор.",
+                        SystemStatus.ALERT, "Немедленно сообщить начальнику дистанции и службе пути и передать диспетчеру требование остановить движение по мосту; возобновить только по заключению мостоиспытательной станции."
                 ),
                 0.70
         );
 
         SensorGroup g05 = new SensorGroup(
-                5, "Состояние опор (смещение dE)",
+                5, "Поперечное состояние опор",
                 List.of(s07),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
-                        SystemStatus.WARNING, "<WARNING-BRIDGE-dE>",
-                        SystemStatus.ALERT, "<ALERT-BRIDGE-dE>"
+                        SystemStatus.WARNING, "Сообщить мастеру или бригаде о необходимости проверки наклона, осадки и подмыва опор.",
+                        SystemStatus.ALERT, "Немедленно сообщить начальнику дистанции и службе пути и передать диспетчеру требование остановить движение по мосту; возобновить только по заключению мостоиспытательной станции."
                 ),
                 0.70
         );
 
         SensorGroup g06 = new SensorGroup(
-                6, "Состояние опор (смещение dU)",
+                6, "Нормальное состояние опор",
                 List.of(s08),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
-                        SystemStatus.WARNING, "<WARNING-BRIDGE-dU>",
-                        SystemStatus.ALERT, "<ALERT-BRIDGE-dU>"
+                        SystemStatus.WARNING, "Сообщить мастеру или бригаде о необходимости проверки наклона, осадки и подмыва опор.",
+                        SystemStatus.ALERT, "Немедленно сообщить начальнику дистанции и службе пути и передать диспетчеру требование остановить движение по мосту; возобновить только по заключению мостоиспытательной станции."
                 ),
                 0.70
         );
@@ -585,8 +585,8 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
                 List.of(s09),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
-                        SystemStatus.WARNING, "<WARNING-BRIDGE-WIND>",
-                        SystemStatus.ALERT, "<ALERT-BRIDGE-WIND>"
+                        SystemStatus.WARNING, "Предупредить мастера и диспетчера о сильном ветре, усилить наблюдение за колебаниями и прогибом.",
+                        SystemStatus.ALERT, "Запросить у диспетчера снижение скорости или временное закрытие движения до ослабления ветра, затем сообщить о необходимости осмотра моста."
                 ),
                 0.10
         );
@@ -596,8 +596,8 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
                 List.of(s10),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
-                        SystemStatus.WARNING, "<WARNING-BRIDGE-SNOW>",
-                        SystemStatus.ALERT, "<ALERT-BRIDGE-SNOW>"
+                        SystemStatus.WARNING, "Предупредить мастера и дистанцию пути (ПЧ-13) и сообщить о необходимости очистки снега с моста.",
+                        SystemStatus.ALERT, "Срочно вызвать бригаду на уборку снега и запросить у диспетчера ограничение скорости / массы составов до окончания уборки."
                 ),
                 0.10
         );
