@@ -78,6 +78,10 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
             sensorSystemValues.addAll(groupSensorSystemValues);
         }
 
+        if (sensorGroupValues.isEmpty()) {
+            return;
+        }
+
         double safetyValue = sensorGroupValues.isEmpty() ? 0 : sensorGroupValues.stream().mapToDouble(SensorGroupValue::getValue).max().getAsDouble();
         double trendValue = sensorGroupValues.isEmpty() ? 0 : sensorGroupValues.stream().mapToDouble(SensorGroupValue::getValue).sum() / sensorGroupValues.size();
 
@@ -105,25 +109,29 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
             if (constants.getFirst() instanceof DoubleConstant) {
                 return switch (sensorSystemType) {
                     case DELTA -> systemSensorsValues.getFirst() - ((DoubleConstant) constants.getFirst()).getValue();
-                    case SRDCOS -> (
-                            (Math.pow(
-                                    (systemSensorsValues.get(1) * Math.cos(
-                                            Math.toRadians(systemSensorsValues.get(2)) + ((DoubleConstant) constants.getFirst()).getValue()
-                                    )), 2
-                            ))
-                    );
-                    case SRDSIN -> (
-                            (Math.pow(
-                                    (systemSensorsValues.get(1) * Math.sin(
-                                            Math.toRadians(systemSensorsValues.get(2)) + ((DoubleConstant) constants.getFirst()).getValue()
-                                    )), 2
-                            ))
-                    );
+                    case SRDCOS -> {
+                        if ((systemSensorsValues.size() < 2 || systemSensorsValues.stream().anyMatch(Objects::isNull))) yield null;
+                        yield (Math.pow(
+                            (systemSensorsValues.get(1) * Math.cos(
+                                    Math.toRadians(systemSensorsValues.get(2)) + ((DoubleConstant) constants.getFirst()).getValue()
+                            )), 2
+                        ));
+                    }
+                    case SRDSIN -> {
+                        if ((systemSensorsValues.size() < 2 || systemSensorsValues.stream().anyMatch(Objects::isNull))) yield null;
+                        yield (Math.pow(
+                            (systemSensorsValues.get(1) * Math.sin(
+                                    Math.toRadians(systemSensorsValues.get(2)) + ((DoubleConstant) constants.getFirst()).getValue()
+                            )), 2
+                        ));
+                    }
                     default -> null;
                 };
             } else if (constants.getFirst() instanceof TableConstant){
                 Map<Integer, Double> table = ((TableConstant) constants.getFirst()).getValue();
                 if (sensorSystemType.equals(SensorSystemType.PRODUCT)) {
+                    if (systemSensorsValues.size() < 2 || systemSensorsValues.stream().anyMatch(Objects::isNull)) return null;
+                    System.out.println(systemSensorsValues.toString());
                     return systemSensorsValues.getFirst() * table.get(systemSensorsValues.get(1).intValue());
                 }
             }

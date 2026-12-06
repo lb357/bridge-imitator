@@ -514,7 +514,7 @@ public class InputPanel extends VBox {
             if (sv == null) {
                 return new ReadOnlyStringWrapper("—");
             }
-            return new ReadOnlyStringWrapper(sv.isProcessed() ? "Обраб." : "Ожид.");
+            return new ReadOnlyStringWrapper(sv.isProcessed() ? "Готов" : "Ожидает");
         });
         procCol.setMinWidth(60);
         procCol.setPrefWidth(64);
