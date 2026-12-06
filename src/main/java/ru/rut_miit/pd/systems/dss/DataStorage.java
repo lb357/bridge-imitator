@@ -71,7 +71,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
         Sensor d10 = new Sensor(10, "Анемометр (скорость ветра)", SensorFunctionType.AnemometerSpeed);
         Sensor d11 = new Sensor(11, "Анемометр (направление ветра)", SensorFunctionType.AnemometerDirection);
         Sensor d12 = new Sensor(12, "Снегомер", SensorFunctionType.Weaverboard);
-        sensors.addAll(List.of(d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12));
+        sensors.addAll(new ArrayList<>(List.of(d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12)));
 
 
         Map<Integer, Double> c1table = new HashMap<>();
@@ -500,23 +500,23 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         Constant<?> c5 = new DoubleConstant(5, "Азимутальный угол направления моста", 30.0, "°");
 
-        constants.addAll(List.of(c1, c2, c3, c4, c5));
+        constants.addAll(new ArrayList<>(List.of(c1, c2, c3, c4, c5)));
 
-        SensorSystem s01 = new SensorSystem(1, "Отклонение по смещению (левая ферма)", SensorSystemType.VALUE, List.of(d01), List.of(), 580.0);
-        SensorSystem s02 = new SensorSystem(2, "Отклонение по смещению (правая ферма)", SensorSystemType.VALUE, List.of(d02), List.of(), 580.0);
-        SensorSystem s03 = new SensorSystem(3, "Отклонение по прогибу (левая ферма)", SensorSystemType.PRODUCT, List.of(d03, d05), List.of(c1), 196.0);
-        SensorSystem s04 = new SensorSystem(4, "Отклонение по прогибу (правая ферма)", SensorSystemType.PRODUCT, List.of(d04, d05), List.of(c1), 196.0);
-        SensorSystem s05 = new SensorSystem(5, "Ход деформационных швов", SensorSystemType.PRODUCT, List.of(d06, d05), List.of(c2), 185.1);
-        SensorSystem s06 = new SensorSystem(6, "Смещение опоры (dN)", SensorSystemType.PRODUCT, List.of(d07, d05), List.of(c3), 92.6);
-        SensorSystem s07 = new SensorSystem(7, "Смещение опоры (dE)", SensorSystemType.VALUE, List.of(d08), List.of(), 30.0);
-        SensorSystem s08 = new SensorSystem(8, "Смещение опоры (dU)", SensorSystemType.PRODUCT, List.of(d09, d05), List.of(c4), 105.5);
-        SensorSystem s09 = new SensorSystem(9, "Ветровая нагрузка", SensorSystemType.SRDCOS, List.of(d10, d11), List.of(c5), 6250.0);
-        SensorSystem s10 = new SensorSystem(10, "Снеговая нагрузка", SensorSystemType.VALUE, List.of(d12), List.of(), 3000.0);
-        sensorSystems.addAll(List.of(s01, s02, s03, s04, s05, s06, s07, s08, s09, s10));
+        SensorSystem s01 = new SensorSystem(1, "Отклонение по смещению (левая ферма)", SensorSystemType.VALUE, new ArrayList<>(List.of(d01)), new ArrayList<>(List.of()), 580.0);
+        SensorSystem s02 = new SensorSystem(2, "Отклонение по смещению (правая ферма)", SensorSystemType.VALUE, new ArrayList<>(List.of(d02)), new ArrayList<>(List.of()), 580.0);
+        SensorSystem s03 = new SensorSystem(3, "Отклонение по прогибу (левая ферма)", SensorSystemType.PRODUCT, new ArrayList<>(List.of(d03, d05)), new ArrayList<>(List.of(c1)), 196.0);
+        SensorSystem s04 = new SensorSystem(4, "Отклонение по прогибу (правая ферма)", SensorSystemType.PRODUCT, new ArrayList<>(List.of(d04, d05)), new ArrayList<>(List.of(c1)), 196.0);
+        SensorSystem s05 = new SensorSystem(5, "Ход деформационных швов", SensorSystemType.PRODUCT, new ArrayList<>(List.of(d06, d05)), new ArrayList<>(List.of(c2)), 185.1);
+        SensorSystem s06 = new SensorSystem(6, "Смещение опоры (dN)", SensorSystemType.PRODUCT, new ArrayList<>(List.of(d07, d05)), new ArrayList<>(List.of(c3)), 92.6);
+        SensorSystem s07 = new SensorSystem(7, "Смещение опоры (dE)", SensorSystemType.VALUE, new ArrayList<>(List.of(d08)), new ArrayList<>(List.of()), 30.0);
+        SensorSystem s08 = new SensorSystem(8, "Смещение опоры (dU)", SensorSystemType.PRODUCT, new ArrayList<>(List.of(d09, d05)), new ArrayList<>(List.of(c4)), 105.5);
+        SensorSystem s09 = new SensorSystem(9, "Ветровая нагрузка", SensorSystemType.SRDCOS, new ArrayList<>(List.of(d10, d11)), new ArrayList<>(List.of(c5)), 6250.0);
+        SensorSystem s10 = new SensorSystem(10, "Снеговая нагрузка", SensorSystemType.VALUE, new ArrayList<>(List.of(d12)), new ArrayList<>(List.of()), 3000.0);
+        sensorSystems.addAll(new ArrayList<>(List.of(s01, s02, s03, s04, s05, s06, s07, s08, s09, s10)));
 
         SensorGroup g01 = new SensorGroup(
                 1, "Напряжённо-деформированное состояние пролётного строения",
-                List.of(s01, s02),
+                new ArrayList<>(List.of(s01, s02)),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
                         SystemStatus.WARNING, "Сообщить мостовому мастеру и начальнику участка о необходимости внеочередного осмотра несущих элементов, передать заявку в мостоиспытательную станцию на оценку запаса прочности.",
@@ -527,7 +527,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         SensorGroup g02 = new SensorGroup(
                 2, "Состояние по вертикальным перемещениям (прогибу)",
-                List.of(s03, s04),
+                new ArrayList<>(List.of(s03, s04)),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
                         SystemStatus.WARNING, "Сообщить начальнику участка или мастеру о необходимости направить на мост мостовую бригаду дистанции инженерных сооружений для оценки состояния.",
@@ -538,7 +538,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         SensorGroup g03 = new SensorGroup(
                 3, "Состояние деформационных швов",
-                List.of(s05),
+                new ArrayList<>(List.of(s05)),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
                         SystemStatus.WARNING, "Сообщить обходчику или мастеру о необходимости осмотра шва (зазор, повреждения, удары при проходе поезда).",
@@ -549,7 +549,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         SensorGroup g04 = new SensorGroup(
                 4, "Продольное состояние опор",
-                List.of(s06),
+                new ArrayList<>(List.of(s06)),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
                         SystemStatus.WARNING, "Сообщить мастеру или бригаде о необходимости проверки наклона, осадки и подмыва опор.",
@@ -560,7 +560,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         SensorGroup g05 = new SensorGroup(
                 5, "Поперечное состояние опор",
-                List.of(s07),
+                new ArrayList<>(List.of(s07)),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
                         SystemStatus.WARNING, "Сообщить мастеру или бригаде о необходимости проверки наклона, осадки и подмыва опор.",
@@ -571,7 +571,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         SensorGroup g06 = new SensorGroup(
                 6, "Нормальное состояние опор",
-                List.of(s08),
+                new ArrayList<>(List.of(s08)),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
                         SystemStatus.WARNING, "Сообщить мастеру или бригаде о необходимости проверки наклона, осадки и подмыва опор.",
@@ -582,7 +582,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         SensorGroup g07 = new SensorGroup(
                 7, "Ветровая нагрузка",
-                List.of(s09),
+                new ArrayList<>(List.of(s09)),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
                         SystemStatus.WARNING, "Предупредить мастера и диспетчера о сильном ветре, усилить наблюдение за колебаниями и прогибом.",
@@ -593,7 +593,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         SensorGroup g08 = new SensorGroup(
                 8, "Снеговая нагрузка",
-                List.of(s10),
+                new ArrayList<>(List.of(s10)),
                 Map.of(
                         SystemStatus.NORMAL, "Действия не требуются",
                         SystemStatus.WARNING, "Предупредить мастера и дистанцию пути (ПЧ-13) и сообщить о необходимости очистки снега с моста.",
@@ -601,7 +601,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
                 ),
                 0.10
         );
-        sensorGroups.addAll(List.of(g01, g02, g03, g04, g05, g06, g07, g08));
+        sensorGroups.addAll(new ArrayList<>(List.of(g01, g02, g03, g04, g05, g06, g07, g08)));
     }
 
 
