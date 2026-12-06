@@ -58,7 +58,14 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
             for (SensorSystem sensorSystem: sensorSystems) {
                 List<Double> systemSensorsValues = sensorSystem.getSensors().stream().map(sensorValues::get).toList();
                 Double xi = xiFunction(sensorSystem.getSensorSystemType(), systemSensorsValues, sensorSystem.getConstants());
-                if (xi == null) throw new IllegalArgumentException("Incorrect sensor system");
+                //if (xi == null) throw new IllegalArgumentException("Incorrect sensor system");
+                if (xi == null) {
+                    getLogger().log(Level.WARNING, "Incorrect sensor system or values not found for sensor system #%d %s".formatted(
+                            sensorSystem.getId(),
+                            sensorSystem.getLabel())
+                    );
+                    continue;
+                }
                 double ri = Math.abs(xi/sensorSystem.getStandardValue());
                 groupSensorSystemValues.add(new SensorSystemValue(time, sensorSystem, ri));
             }
