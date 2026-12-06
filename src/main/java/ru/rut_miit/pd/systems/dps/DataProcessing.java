@@ -98,23 +98,19 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
             if (constants.getFirst() instanceof DoubleConstant) {
                 return switch (sensorSystemType) {
                     case DELTA -> systemSensorsValues.getFirst() - ((DoubleConstant) constants.getFirst()).getValue();
-                    case SRDCOS -> systemSensorsValues.get(0) + (
+                    case SRDCOS -> (
                             (Math.pow(
                                     (systemSensorsValues.get(1) * Math.cos(
-                                            Math.toRadians(systemSensorsValues.get(2))
+                                            Math.toRadians(systemSensorsValues.get(2)) + ((DoubleConstant) constants.getFirst()).getValue()
                                     )), 2
-                            )) / (
-                                    ((DoubleConstant) constants.getFirst()).getValue()
-                            )
+                            ))
                     );
-                    case SRDSIN -> systemSensorsValues.get(0) + (
+                    case SRDSIN -> (
                             (Math.pow(
                                     (systemSensorsValues.get(1) * Math.sin(
-                                            Math.toRadians(systemSensorsValues.get(2))
+                                            Math.toRadians(systemSensorsValues.get(2)) + ((DoubleConstant) constants.getFirst()).getValue()
                                     )), 2
-                            )) / (
-                                    ((DoubleConstant) constants.getFirst()).getValue()
-                            )
+                            ))
                     );
                     default -> null;
                 };

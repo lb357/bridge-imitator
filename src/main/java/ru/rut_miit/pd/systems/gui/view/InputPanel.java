@@ -67,8 +67,8 @@ public class InputPanel extends VBox {
 
     private final Actions actions;
 
-    private final Button tabBridgeBtn = new Button("Мост и зона (0)");
-    private final Button tabEnvBtn = new Button("Окружение (0)");
+    private final Button tabBridgeBtn = new Button("Мост (0)");
+    private final Button tabEnvBtn = new Button("Датчики (0)");
     private final VBox bridgePane = new VBox(10);
     private final VBox envPane = new VBox(10);
     private final StackPane tabContent = new StackPane(bridgePane, envPane);
@@ -758,7 +758,7 @@ public class InputPanel extends VBox {
             }
         }
 
-        tabBridgeBtn.setText("Мост и зона (" + merged.size() + ")");
+        tabBridgeBtn.setText("Мост (" + merged.size() + ")");
         constantRows.setAll(merged);
 
         knownConstants.clear();
@@ -806,7 +806,7 @@ public class InputPanel extends VBox {
             }
         }
 
-        tabEnvBtn.setText("Окружение (" + rows.size() + ")");
+        tabEnvBtn.setText("Датчики (" + rows.size() + ")");
         sensorRows.setAll(rows);
 
         knownSensors.clear();
@@ -885,8 +885,8 @@ public class InputPanel extends VBox {
         sensorValueField.clear();
         sensorFormError.setText("");
         updateSensorHint(null);
-        tabBridgeBtn.setText("Мост и зона (0)");
-        tabEnvBtn.setText("Окружение (0)");
+        tabBridgeBtn.setText("Мост (0)");
+        tabEnvBtn.setText("Датчики (0)");
         fileNoteLabel.setText("Файл не загружен.");
     }
 }

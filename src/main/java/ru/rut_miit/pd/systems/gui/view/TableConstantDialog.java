@@ -59,7 +59,7 @@ public class TableConstantDialog extends Dialog<Map<Integer, Double>> {
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         table.setPlaceholder(new Label("Таблица пуста. Добавьте пары «ключ — значение» ниже."));
 
-        TableColumn<EntryRow, Integer> keyCol = new TableColumn<>("Ключ (int)");
+        TableColumn<EntryRow, Integer> keyCol = new TableColumn<>("Ключ");
         keyCol.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().key()));
 
         TableColumn<EntryRow, String> valCol = new TableColumn<>("Значение");

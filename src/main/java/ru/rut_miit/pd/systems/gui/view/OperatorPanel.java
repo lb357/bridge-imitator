@@ -430,7 +430,7 @@ public class OperatorPanel extends VBox {
         } else {
             instruction = "Инструкция не задана";
         }
-        Label measureCap = new Label("МЕРА");
+        Label measureCap = new Label("РЕКОМЕНДУЕМЫЕ МЕРЫ");
         measureCap.getStyleClass().add("section-label");
         Label measureText = new Label(instruction);
         measureText.getStyleClass().add("row-title");
