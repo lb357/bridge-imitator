@@ -511,5 +511,6 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
     @Override
     public void onDssInit(DssInitEvent event) {
         // todo
+        getLogger().info(event.getData().toString());
     }
 }

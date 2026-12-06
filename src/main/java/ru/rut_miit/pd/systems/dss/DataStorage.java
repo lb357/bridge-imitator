@@ -75,6 +75,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
         Constant<?> const1 = new DoubleConstant(1, "Коэффициент K1", 1.0, "ед.");
         Constant<?> const2 = new TableConstant(2, "Табличная константа K2", new HashMap<>(Map.of(1, 0.5, 2, 1.0)), "ед.");
+        constants.addAll(List.of(const1, const2));
 
         SensorSystem system1 = new SensorSystem(
                 1,
