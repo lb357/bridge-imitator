@@ -424,7 +424,7 @@ public class OperatorPanel extends VBox {
         // Recommended measure box
         String instruction;
         if (status == null) {
-            instruction = "Нет данных для расчёта меры.";
+            instruction = "Нет данных для расчёта рекомендуемых мер.";
         } else if (group.getInstructions() != null) {
             instruction = group.getInstructions().getOrDefault(status, "Инструкция не задана");
         } else {
