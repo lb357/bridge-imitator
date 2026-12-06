@@ -100,6 +100,7 @@ public class InputPanel extends VBox {
     private final TextField sensorIdField = new TextField();
     private final TextField sensorTimeField = new TextField();
     private final TextField sensorValueField = new TextField();
+    private final Label sensorUnitLabel = new Label();
     private final Label sensorHintLabel = new Label("ID, время и значение.");
     private final Label sensorFormError = new Label();
     private boolean syncingSensorCombo = false;
@@ -415,7 +416,7 @@ public class InputPanel extends VBox {
 
         sensorTimeField.setText(GuiFormatters.formatDateTime(Instant.now()));
         sensorTimeField.setPromptText("Время");
-        sensorTimeField.setMinWidth(130);
+        sensorTimeField.setMinWidth(138);
         HBox.setHgrow(sensorTimeField, Priority.ALWAYS);
 
         Button nowBtn = new Button("Сейчас");
@@ -425,14 +426,19 @@ public class InputPanel extends VBox {
 
         sensorValueField.setPromptText("Значение");
         sensorValueField.setMinWidth(74);
-        sensorValueField.setPrefWidth(88);
+        sensorValueField.setPrefWidth(80);
+
+        sensorUnitLabel.getStyleClass().add("muted-text");
+        sensorUnitLabel.setMinWidth(Region.USE_PREF_SIZE);
+        sensorUnitLabel.setVisible(false);
+        sensorUnitLabel.setManaged(false);
 
         Button sendSensorBtn = new Button("Задать");
         sendSensorBtn.getStyleClass().addAll("btn-primary", "btn-small");
         sendSensorBtn.setMinWidth(Region.USE_PREF_SIZE);
         sendSensorBtn.setOnAction(e -> submitManualSensor());
 
-        HBox row2 = new HBox(7, sensorTimeField, nowBtn, sensorValueField, sendSensorBtn);
+        HBox row2 = new HBox(7, sensorTimeField, nowBtn, sensorValueField, sensorUnitLabel, sendSensorBtn);
         row2.setAlignment(Pos.CENTER_LEFT);
 
         sensorHintLabel.getStyleClass().add("muted-text");
@@ -452,13 +458,12 @@ public class InputPanel extends VBox {
 
         TableColumn<SensorRow, String> sIdCol = new TableColumn<>("ID");
         sIdCol.setCellValueFactory(cell -> {
-            SensorRow row = cell.getValue();
-            Sensor s = row != null ? row.sensor() : null;
+            Sensor s = resolveRowSensor(cell.getValue());
             return new ReadOnlyStringWrapper(s != null ? String.valueOf(s.getId()) : "");
         });
-        sIdCol.setMinWidth(48);
-        sIdCol.setPrefWidth(48);
-        sIdCol.setMaxWidth(56);
+        sIdCol.setMinWidth(38);
+        sIdCol.setPrefWidth(40);
+        sIdCol.setMaxWidth(44);
 
         TableColumn<SensorRow, String> timeCol = new TableColumn<>("Время");
         timeCol.setCellValueFactory(cell -> {
@@ -466,19 +471,18 @@ public class InputPanel extends VBox {
             SensorValue sv = row != null ? row.value() : null;
             return new ReadOnlyStringWrapper(sv != null ? GuiFormatters.formatClock(sv.getTime()) : "—");
         });
-        timeCol.setMinWidth(80);
-        timeCol.setPrefWidth(80);
-        timeCol.setMaxWidth(88);
+        timeCol.setMinWidth(68);
+        timeCol.setPrefWidth(70);
+        timeCol.setMaxWidth(76);
 
         TableColumn<SensorRow, String> nameCol = new TableColumn<>("Датчик");
         nameCol.setCellValueFactory(cell -> {
-            SensorRow row = cell.getValue();
-            Sensor s = row != null ? row.sensor() : null;
+            Sensor s = resolveRowSensor(cell.getValue());
             String text = s != null && s.getLabel() != null ? s.getLabel() : "Датчик";
             return new ReadOnlyStringWrapper(text);
         });
-        nameCol.setMinWidth(100);
-        nameCol.setPrefWidth(155);
+        nameCol.setMinWidth(76);
+        nameCol.setPrefWidth(100);
 
         TableColumn<SensorRow, String> valCol = new TableColumn<>("Значение");
         valCol.setCellValueFactory(cell -> {
@@ -486,15 +490,22 @@ public class InputPanel extends VBox {
             if (row == null || row.value() == null) {
                 return new ReadOnlyStringWrapper("—");
             }
-            SensorValue sv = row.value();
-            Sensor s = row.sensor() != null ? row.sensor() : sv.getSensor();
-            String unit = (s != null && s.getSensorFunctionType() != null)
-                    ? " " + s.getSensorFunctionType().getUnit()
-                    : "";
-            return new ReadOnlyStringWrapper(GuiFormatters.formatDouble(sv.getValue()) + unit);
+            return new ReadOnlyStringWrapper(GuiFormatters.formatDouble(row.value().getValue()));
         });
         valCol.setMinWidth(74);
-        valCol.setPrefWidth(84);
+        valCol.setPrefWidth(78);
+
+        TableColumn<SensorRow, String> unitCol = new TableColumn<>("Ед. изм.");
+        unitCol.setCellValueFactory(cell -> {
+            Sensor s = resolveRowSensor(cell.getValue());
+            String unit = (s != null && s.getSensorFunctionType() != null && s.getSensorFunctionType().getUnit() != null)
+                    ? s.getSensorFunctionType().getUnit()
+                    : "";
+            return new ReadOnlyStringWrapper(unit);
+        });
+        unitCol.setMinWidth(66);
+        unitCol.setPrefWidth(70);
+        unitCol.setMaxWidth(84);
 
         TableColumn<SensorRow, String> procCol = new TableColumn<>("Статус");
         procCol.setCellValueFactory(cell -> {
@@ -505,11 +516,11 @@ public class InputPanel extends VBox {
             }
             return new ReadOnlyStringWrapper(sv.isProcessed() ? "Обраб." : "Ожид.");
         });
-        procCol.setMinWidth(70);
-        procCol.setPrefWidth(70);
-        procCol.setMaxWidth(78);
+        procCol.setMinWidth(60);
+        procCol.setPrefWidth(64);
+        procCol.setMaxWidth(70);
 
-        sensorsTable.getColumns().setAll(List.of(sIdCol, timeCol, nameCol, valCol, procCol));
+        sensorsTable.getColumns().setAll(List.of(sIdCol, timeCol, nameCol, valCol, unitCol, procCol));
 
         sensorsTable.setRowFactory(tv -> {
             TableRow<SensorRow> row = new TableRow<>();
@@ -542,12 +553,30 @@ public class InputPanel extends VBox {
         envPane.getChildren().addAll(manualSensorBox, sensorsTable);
     }
 
+    private static Sensor resolveRowSensor(SensorRow row) {
+        if (row == null) {
+            return null;
+        }
+        if (row.sensor() != null) {
+            return row.sensor();
+        }
+        return row.value() != null ? row.value().getSensor() : null;
+    }
+
     private void updateSensorHint(Sensor sensor) {
         if (sensor == null || sensor.getSensorFunctionType() == null) {
+            sensorUnitLabel.setText("");
+            sensorUnitLabel.setVisible(false);
+            sensorUnitLabel.setManaged(false);
             sensorHintLabel.setText("ID, время (yyyy-MM-dd HH:mm:ss или ISO) и значение.");
             return;
         }
         SensorFunctionType ft = sensor.getSensorFunctionType();
+        String unit = ft.getUnit();
+        boolean showUnit = unit != null && !unit.isBlank();
+        sensorUnitLabel.setText(showUnit ? unit : "");
+        sensorUnitLabel.setVisible(showUnit);
+        sensorUnitLabel.setManaged(showUnit);
         sensorHintLabel.setText(String.format("%s · [%s .. %s] %s",
                 ft.getDescription(),
                 GuiFormatters.formatDouble(ft.getMinValue()),
@@ -855,6 +884,7 @@ public class InputPanel extends VBox {
         sensorIdField.clear();
         sensorValueField.clear();
         sensorFormError.setText("");
+        updateSensorHint(null);
         tabBridgeBtn.setText("Мост и зона (0)");
         tabEnvBtn.setText("Окружение (0)");
         fileNoteLabel.setText("Файл не загружен.");
