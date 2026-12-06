@@ -334,10 +334,11 @@ public final class GuiExporter {
             sb.append(System.lineSeparator());
 
             Map<Integer, SensorSystemValue> sysById = indexSystemsById(latest);
+            Map<Integer, SensorGroupValue> grpById = indexGroupsById(latest);
 
             sb.append("2. СОСТОЯНИЕ ПО ГРУППИРОВКАМ ДАТЧИКОВ").append(System.lineSeparator());
-            if (latest.sensorGroupValues() != null && !latest.sensorGroupValues().isEmpty()) {
-                for (SensorGroupValue gv : latest.sensorGroupValues()) {
+            if (!grpById.isEmpty()) {
+                for (SensorGroupValue gv : grpById.values()) {
                     if (gv == null || gv.getSensorGroup() == null) {
                         continue;
                     }
@@ -510,15 +511,48 @@ public final class GuiExporter {
     }
 
     static Map<Integer, SensorSystemValue> indexSystemsById(FullSystemData latest) {
-        Map<Integer, SensorSystemValue> sysById = new HashMap<>();
+        Map<Integer, SensorSystemValue> sysById = new LinkedHashMap<>();
         if (latest != null && latest.sensorSystemValues() != null) {
             for (SensorSystemValue ssv : latest.sensorSystemValues()) {
                 if (ssv != null && ssv.getSensorSystem() != null) {
-                    sysById.put(ssv.getSensorSystem().getId(), ssv);
+                    int id = ssv.getSensorSystem().getId();
+                    SensorSystemValue prev = sysById.get(id);
+                    if (prev == null || isNewerOrTie(ssv.getTime(), prev.getTime())) {
+                        sysById.put(id, ssv);
+                    }
                 }
             }
         }
         return sysById;
+    }
+
+    static Map<Integer, SensorGroupValue> indexGroupsById(FullSystemData latest) {
+        Map<Integer, SensorGroupValue> grpById = new LinkedHashMap<>();
+        if (latest != null && latest.sensorGroupValues() != null) {
+            for (SensorGroupValue gv : latest.sensorGroupValues()) {
+                if (gv != null && gv.getSensorGroup() != null) {
+                    int id = gv.getSensorGroup().getId();
+                    SensorGroupValue prev = grpById.get(id);
+                    if (prev == null || isNewerOrTie(gv.getTime(), prev.getTime())) {
+                        grpById.put(id, gv);
+                    }
+                }
+            }
+        }
+        return grpById;
+    }
+
+    private static boolean isNewerOrTie(Instant candidate, Instant current) {
+        if (candidate == null && current == null) {
+            return true;
+        }
+        if (candidate == null) {
+            return false;
+        }
+        if (current == null) {
+            return true;
+        }
+        return !candidate.isBefore(current);
     }
 
     static String resolveInstruction(SensorGroup group, SystemStatus status) {
@@ -562,12 +596,9 @@ public final class GuiExporter {
                 .append(" (порог «Внимание» — 80,0 %, порог «Авария» — 100,0 %).");
 
         SensorGroupValue worstGroup = null;
-        if (latest.sensorGroupValues() != null) {
-            for (SensorGroupValue gv : latest.sensorGroupValues()) {
-                if (gv != null && gv.getSensorGroup() != null
-                        && (worstGroup == null || gv.getValue() > worstGroup.getValue())) {
-                    worstGroup = gv;
-                }
+        for (SensorGroupValue gv : indexGroupsById(latest).values()) {
+            if (worstGroup == null || gv.getValue() > worstGroup.getValue()) {
+                worstGroup = gv;
             }
         }
         if (worstGroup != null) {

@@ -13,6 +13,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import ru.rut_miit.pd.dto.FullSystemData;
+import ru.rut_miit.pd.dto.InitData;
 import ru.rut_miit.pd.model.SafetyValue;
 import ru.rut_miit.pd.model.SystemStatus;
 import ru.rut_miit.pd.model.sensor.group.SensorGroup;
@@ -21,9 +22,11 @@ import ru.rut_miit.pd.model.sensor.system.SensorSystem;
 import ru.rut_miit.pd.model.sensor.system.SensorSystemValue;
 import ru.rut_miit.pd.systems.gui.util.GuiFormatters;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -135,6 +138,8 @@ public class OperatorPanel extends VBox {
     private final Label groupsCountLabel = new Label("0 группировок");
     private final VBox groupsBox = new VBox(8);
 
+    private List<SensorGroup> initGroups = List.of();
+    private List<SensorSystem> initSystems = List.of();
     private boolean rExpanded = false;
     private final Set<Integer> expandedGroupIds = new HashSet<>();
 
@@ -216,12 +221,29 @@ public class OperatorPanel extends VBox {
         getChildren().addAll(head, scroll);
     }
 
+    public void applyInitData(InitData data) {
+        if (data == null) {
+            initGroups = List.of();
+            initSystems = List.of();
+        } else {
+            initGroups = data.sensorGroups() != null
+                    ? data.sensorGroups().stream().filter(g -> g != null).toList()
+                    : List.of();
+            initSystems = data.sensorSystems() != null
+                    ? data.sensorSystems().stream().filter(s -> s != null).toList()
+                    : List.of();
+        }
+        updateOverall(null, List.of());
+        rebuildGroups(List.of(), List.of());
+    }
+
     public void updateData(FullSystemData data) {
         if (data == null) {
             clear();
             return;
         }
-        updateOverall(data.safetyValue(), data.sensorGroupValues());
+        Map<Integer, SensorGroupValue> latestGroups = indexLatestGroups(data.sensorGroupValues());
+        updateOverall(data.safetyValue(), List.copyOf(latestGroups.values()));
         rebuildGroups(data.sensorGroupValues(), data.sensorSystemValues());
     }
 
@@ -267,35 +289,107 @@ public class OperatorPanel extends VBox {
     private void rebuildGroups(List<SensorGroupValue> groupValues, List<SensorSystemValue> systemValues) {
         groupsBox.getChildren().clear();
 
-        if (groupValues == null || groupValues.isEmpty()) {
+        Map<Integer, SensorGroupValue> groupValById = indexLatestGroups(groupValues);
+        Map<Integer, SensorSystemValue> sysValById = indexLatestSystems(systemValues);
+
+        List<SensorGroup> groupsToRender = new ArrayList<>();
+        Set<Integer> seenGroupIds = new HashSet<>();
+        for (SensorGroup g : initGroups) {
+            groupsToRender.add(g);
+            seenGroupIds.add(g.getId());
+        }
+        for (SensorGroupValue gv : groupValById.values()) {
+            SensorGroup g = gv.getSensorGroup();
+            if (g != null && !seenGroupIds.contains(g.getId())) {
+                groupsToRender.add(g);
+                seenGroupIds.add(g.getId());
+            }
+        }
+
+        Set<Integer> groupedSystemIds = new HashSet<>();
+        for (SensorGroup g : groupsToRender) {
+            if (g.getSensorSystems() != null) {
+                for (SensorSystem ss : g.getSensorSystems()) {
+                    if (ss != null) {
+                        groupedSystemIds.add(ss.getId());
+                    }
+                }
+            }
+        }
+        List<SensorSystem> orphanSystems = new ArrayList<>();
+        Set<Integer> seenOrphanIds = new HashSet<>();
+        for (SensorSystem ss : initSystems) {
+            if (!groupedSystemIds.contains(ss.getId()) && seenOrphanIds.add(ss.getId())) {
+                orphanSystems.add(ss);
+            }
+        }
+
+        if (groupsToRender.isEmpty() && orphanSystems.isEmpty()) {
             groupsCountLabel.setText("0 группировок");
             showEmptyGroupsPlaceholder();
             return;
         }
 
-        groupsCountLabel.setText(GuiFormatters.pluralize(groupValues.size(), "группировка", "группировки", "группировок"));
+        groupsCountLabel.setText(GuiFormatters.pluralize(groupsToRender.size(), "группировка", "группировки", "группировок"));
 
-        // Key by Integer ID because SensorSystem does not override equals/hashCode
-        Map<Integer, SensorSystemValue> sysById = new HashMap<>();
-        if (systemValues != null) {
-            for (SensorSystemValue ssv : systemValues) {
-                if (ssv != null && ssv.getSensorSystem() != null) {
-                    sysById.put(ssv.getSensorSystem().getId(), ssv);
-                }
-            }
+        for (SensorGroup group : groupsToRender) {
+            groupsBox.getChildren().add(createGroupCard(group, groupValById.get(group.getId()), sysValById));
         }
 
-        for (SensorGroupValue gv : groupValues) {
-            if (gv == null || gv.getSensorGroup() == null) {
-                continue;
-            }
-            groupsBox.getChildren().add(createGroupCard(gv, sysById));
+        if (!orphanSystems.isEmpty()) {
+            groupsBox.getChildren().add(createOrphanSystemsCard(orphanSystems, sysValById));
         }
     }
 
-    private VBox createGroupCard(SensorGroupValue gv, Map<Integer, SensorSystemValue> sysById) {
-        SensorGroup group = gv.getSensorGroup();
-        SystemStatus status = gv.getStatus();
+    private Map<Integer, SensorGroupValue> indexLatestGroups(List<SensorGroupValue> groupValues) {
+        Map<Integer, SensorGroupValue> result = new LinkedHashMap<>();
+        if (groupValues != null) {
+            for (SensorGroupValue gv : groupValues) {
+                if (gv == null || gv.getSensorGroup() == null) {
+                    continue;
+                }
+                int id = gv.getSensorGroup().getId();
+                SensorGroupValue prev = result.get(id);
+                if (prev == null || isNewerOrTie(gv.getTime(), prev.getTime())) {
+                    result.put(id, gv);
+                }
+            }
+        }
+        return result;
+    }
+
+    private Map<Integer, SensorSystemValue> indexLatestSystems(List<SensorSystemValue> systemValues) {
+        Map<Integer, SensorSystemValue> result = new LinkedHashMap<>();
+        if (systemValues != null) {
+            for (SensorSystemValue ssv : systemValues) {
+                if (ssv == null || ssv.getSensorSystem() == null) {
+                    continue;
+                }
+                int id = ssv.getSensorSystem().getId();
+                SensorSystemValue prev = result.get(id);
+                if (prev == null || isNewerOrTie(ssv.getTime(), prev.getTime())) {
+                    result.put(id, ssv);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static boolean isNewerOrTie(Instant candidate, Instant current) {
+        if (candidate == null && current == null) {
+            return true;
+        }
+        if (candidate == null) {
+            return false;
+        }
+        if (current == null) {
+            return true;
+        }
+        return !candidate.isBefore(current);
+    }
+
+    private VBox createGroupCard(SensorGroup group, SensorGroupValue gv, Map<Integer, SensorSystemValue> sysById) {
+        SystemStatus status = gv != null ? gv.getStatus() : null;
         int groupId = group.getId();
         boolean expanded = expandedGroupIds.contains(groupId);
 
@@ -328,9 +422,14 @@ public class OperatorPanel extends VBox {
         headerRow.setFocusTraversable(true);
 
         // Recommended measure box
-        String instruction = (group.getInstructions() != null && status != null)
-                ? group.getInstructions().getOrDefault(status, "Инструкция не задана")
-                : "Инструкция не задана";
+        String instruction;
+        if (status == null) {
+            instruction = "Нет данных для расчёта меры.";
+        } else if (group.getInstructions() != null) {
+            instruction = group.getInstructions().getOrDefault(status, "Инструкция не задана");
+        } else {
+            instruction = "Инструкция не задана";
+        }
         Label measureCap = new Label("МЕРА");
         measureCap.getStyleClass().add("section-label");
         Label measureText = new Label(instruction);
@@ -357,12 +456,12 @@ public class OperatorPanel extends VBox {
         rGroupCap.getStyleClass().add("muted-text");
         Region rSp = new Region();
         HBox.setHgrow(rSp, Priority.ALWAYS);
-        Label rGroupVal = new Label(GuiFormatters.formatPercent(gv.getValue()));
+        Label rGroupVal = new Label(gv != null ? GuiFormatters.formatPercent(gv.getValue()) : "—");
         rGroupVal.getStyleClass().addAll("row-title", GuiFormatters.statusTextClass(status));
         HBox rGroupRow = new HBox(8, rGroupCap, rSp, rGroupVal);
         rGroupRow.setAlignment(Pos.CENTER_LEFT);
 
-        Region groupBar = createProgressBar(gv.getValue() * 100.0, status);
+        Region groupBar = createProgressBar(gv != null ? gv.getValue() * 100.0 : null, status);
         detailsBox.getChildren().addAll(rGroupRow, groupBar);
 
         if (group.getSensorSystems() != null && !group.getSensorSystems().isEmpty()) {
@@ -375,22 +474,7 @@ public class OperatorPanel extends VBox {
                 if (ss == null) {
                     continue;
                 }
-                SensorSystemValue ssv = sysById.get(ss.getId());
-                Label ssId = new Label("#" + ss.getId());
-                ssId.getStyleClass().add("mono-id");
-                ssId.setMinWidth(Region.USE_PREF_SIZE);
-
-                Label ssName = new Label(ss.getLabel() != null ? ss.getLabel() : "Система");
-                ssName.getStyleClass().add("row-sub");
-                ssName.setWrapText(true);
-                HBox.setHgrow(ssName, Priority.ALWAYS);
-
-                Label ssVal = new Label(ssv != null ? GuiFormatters.formatPercent(ssv.getValue()) : "—");
-                ssVal.getStyleClass().add("row-title");
-
-                HBox ssRow = new HBox(8, ssId, ssName, ssVal);
-                ssRow.setAlignment(Pos.CENTER_LEFT);
-                detailsBox.getChildren().add(ssRow);
+                detailsBox.getChildren().add(createSystemRow(ss, sysById.get(ss.getId())));
             }
         }
 
@@ -421,12 +505,48 @@ public class OperatorPanel extends VBox {
         return card;
     }
 
-    private Region createProgressBar(double percent, SystemStatus status) {
+    private VBox createOrphanSystemsCard(List<SensorSystem> orphanSystems, Map<Integer, SensorSystemValue> sysById) {
+        VBox card = new VBox(6);
+        card.getStyleClass().add("group-card");
+
+        Label title = new Label("Системы датчиков без группировки");
+        title.getStyleClass().add("row-title");
+        card.getChildren().add(title);
+
+        for (SensorSystem ss : orphanSystems) {
+            card.getChildren().add(createSystemRow(ss, sysById.get(ss.getId())));
+        }
+        return card;
+    }
+
+    private HBox createSystemRow(SensorSystem ss, SensorSystemValue ssv) {
+        Label ssId = new Label("#" + ss.getId());
+        ssId.getStyleClass().add("mono-id");
+        ssId.setMinWidth(Region.USE_PREF_SIZE);
+
+        Label ssName = new Label(ss.getLabel() != null ? ss.getLabel() : "Система");
+        ssName.getStyleClass().add("row-sub");
+        ssName.setWrapText(true);
+        HBox.setHgrow(ssName, Priority.ALWAYS);
+
+        Label ssVal = new Label(ssv != null ? GuiFormatters.formatPercent(ssv.getValue()) : "—");
+        ssVal.getStyleClass().add("row-title");
+
+        HBox ssRow = new HBox(8, ssId, ssName, ssVal);
+        ssRow.setAlignment(Pos.CENTER_LEFT);
+        return ssRow;
+    }
+
+    private Region createProgressBar(Double percent, SystemStatus status) {
         Pane track = new Pane();
         track.setMinHeight(6);
         track.setPrefHeight(6);
         track.setMaxHeight(6);
         track.getStyleClass().add("progress-track");
+
+        if (percent == null || !Double.isFinite(percent)) {
+            return track;
+        }
 
         String fillClass = "progress-fill-normal";
         if (status == SystemStatus.WARNING) {
@@ -455,6 +575,8 @@ public class OperatorPanel extends VBox {
     }
 
     public void clear() {
+        initGroups = List.of();
+        initSystems = List.of();
         expandedGroupIds.clear();
         updateOverall(null, null);
         groupsCountLabel.setText("0 группировок");

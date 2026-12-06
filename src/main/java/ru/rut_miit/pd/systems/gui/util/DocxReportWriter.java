@@ -166,7 +166,8 @@ final class DocxReportWriter {
 
         // 3 Состояние группировок и систем датчиков
         body.append(sectionHeading("3 Состояние группировок и систем датчиков"));
-        if (latest != null && latest.sensorGroupValues() != null && !latest.sensorGroupValues().isEmpty()) {
+        Map<Integer, SensorGroupValue> grpById = GuiExporter.indexGroupsById(latest);
+        if (!grpById.isEmpty()) {
             List<List<CellSpec>> groupRows = new ArrayList<>();
             groupRows.add(List.of(
                     CellSpec.header("Группировка"),
@@ -184,7 +185,7 @@ final class DocxReportWriter {
                     CellSpec.header("Отклонение, %")
             ));
 
-            for (SensorGroupValue gv : latest.sensorGroupValues()) {
+            for (SensorGroupValue gv : grpById.values()) {
                 if (gv == null || gv.getSensorGroup() == null) {
                     continue;
                 }

@@ -25,6 +25,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 import ru.rut_miit.pd.dto.FullSystemData;
+import ru.rut_miit.pd.dto.InitData;
 import ru.rut_miit.pd.dto.SensorSetter;
 import ru.rut_miit.pd.dto.constant.ConstantSetter;
 import ru.rut_miit.pd.dto.constant.DoubleConstantSetter;
@@ -39,6 +40,8 @@ import ru.rut_miit.pd.systems.gui.util.GuiFormatters;
 
 import java.io.File;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +74,7 @@ public class InputPanel extends VBox {
     private final StackPane tabContent = new StackPane(bridgePane, envPane);
 
     // Bridge constants tab
+    private List<Constant<?>> initConstants = List.of();
     private final Map<Integer, Constant<?>> knownConstants = new LinkedHashMap<>();
     private final ObservableList<Constant<?>> constantRows = FXCollections.observableArrayList();
     private final TableView<Constant<?>> constantsTable = new TableView<>(constantRows);
@@ -85,9 +89,13 @@ public class InputPanel extends VBox {
     private boolean syncingConstCombo = false;
 
     // Environment sensors tab
+    private record SensorRow(Sensor sensor, SensorValue value) {
+    }
+
+    private List<Sensor> initSensors = List.of();
     private final Map<Integer, Sensor> knownSensors = new LinkedHashMap<>();
-    private final ObservableList<SensorValue> sensorRows = FXCollections.observableArrayList();
-    private final TableView<SensorValue> sensorsTable = new TableView<>(sensorRows);
+    private final ObservableList<SensorRow> sensorRows = FXCollections.observableArrayList();
+    private final TableView<SensorRow> sensorsTable = new TableView<>(sensorRows);
     private final ComboBox<Sensor> sensorCombo = new ComboBox<>();
     private final TextField sensorIdField = new TextField();
     private final TextField sensorTimeField = new TextField();
@@ -442,44 +450,61 @@ public class InputPanel extends VBox {
         sensorsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox.setVgrow(sensorsTable, Priority.ALWAYS);
 
-        TableColumn<SensorValue, String> sIdCol = new TableColumn<>("ID");
+        TableColumn<SensorRow, String> sIdCol = new TableColumn<>("ID");
         sIdCol.setCellValueFactory(cell -> {
-            Sensor s = cell.getValue().getSensor();
+            SensorRow row = cell.getValue();
+            Sensor s = row != null ? row.sensor() : null;
             return new ReadOnlyStringWrapper(s != null ? String.valueOf(s.getId()) : "");
         });
         sIdCol.setMinWidth(48);
         sIdCol.setPrefWidth(48);
         sIdCol.setMaxWidth(56);
 
-        TableColumn<SensorValue, String> timeCol = new TableColumn<>("Время");
-        timeCol.setCellValueFactory(cell -> new ReadOnlyStringWrapper(GuiFormatters.formatClock(cell.getValue().getTime())));
+        TableColumn<SensorRow, String> timeCol = new TableColumn<>("Время");
+        timeCol.setCellValueFactory(cell -> {
+            SensorRow row = cell.getValue();
+            SensorValue sv = row != null ? row.value() : null;
+            return new ReadOnlyStringWrapper(sv != null ? GuiFormatters.formatClock(sv.getTime()) : "—");
+        });
         timeCol.setMinWidth(80);
         timeCol.setPrefWidth(80);
         timeCol.setMaxWidth(88);
 
-        TableColumn<SensorValue, String> nameCol = new TableColumn<>("Датчик");
+        TableColumn<SensorRow, String> nameCol = new TableColumn<>("Датчик");
         nameCol.setCellValueFactory(cell -> {
-            Sensor s = cell.getValue().getSensor();
+            SensorRow row = cell.getValue();
+            Sensor s = row != null ? row.sensor() : null;
             String text = s != null && s.getLabel() != null ? s.getLabel() : "Датчик";
             return new ReadOnlyStringWrapper(text);
         });
         nameCol.setMinWidth(100);
         nameCol.setPrefWidth(155);
 
-        TableColumn<SensorValue, String> valCol = new TableColumn<>("Значение");
+        TableColumn<SensorRow, String> valCol = new TableColumn<>("Значение");
         valCol.setCellValueFactory(cell -> {
-            SensorValue sv = cell.getValue();
-            String unit = (sv.getSensor() != null && sv.getSensor().getSensorFunctionType() != null)
-                    ? " " + sv.getSensor().getSensorFunctionType().getUnit()
+            SensorRow row = cell.getValue();
+            if (row == null || row.value() == null) {
+                return new ReadOnlyStringWrapper("—");
+            }
+            SensorValue sv = row.value();
+            Sensor s = row.sensor() != null ? row.sensor() : sv.getSensor();
+            String unit = (s != null && s.getSensorFunctionType() != null)
+                    ? " " + s.getSensorFunctionType().getUnit()
                     : "";
             return new ReadOnlyStringWrapper(GuiFormatters.formatDouble(sv.getValue()) + unit);
         });
         valCol.setMinWidth(74);
         valCol.setPrefWidth(84);
 
-        TableColumn<SensorValue, String> procCol = new TableColumn<>("Статус");
-        procCol.setCellValueFactory(cell ->
-                new ReadOnlyStringWrapper(cell.getValue().isProcessed() ? "Обраб." : "Ожид."));
+        TableColumn<SensorRow, String> procCol = new TableColumn<>("Статус");
+        procCol.setCellValueFactory(cell -> {
+            SensorRow row = cell.getValue();
+            SensorValue sv = row != null ? row.value() : null;
+            if (sv == null) {
+                return new ReadOnlyStringWrapper("—");
+            }
+            return new ReadOnlyStringWrapper(sv.isProcessed() ? "Обраб." : "Ожид.");
+        });
         procCol.setMinWidth(70);
         procCol.setPrefWidth(70);
         procCol.setMaxWidth(78);
@@ -487,19 +512,24 @@ public class InputPanel extends VBox {
         sensorsTable.getColumns().setAll(List.of(sIdCol, timeCol, nameCol, valCol, procCol));
 
         sensorsTable.setRowFactory(tv -> {
-            TableRow<SensorValue> row = new TableRow<>();
+            TableRow<SensorRow> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
-                if (row.isEmpty() || row.getItem() == null || row.getItem().getSensor() == null) {
+                if (row.isEmpty() || row.getItem() == null || row.getItem().sensor() == null) {
                     return;
                 }
-                Sensor s = row.getItem().getSensor();
+                SensorRow item = row.getItem();
+                Sensor s = item.sensor();
                 sensorFormError.setText("");
                 sensorIdField.setText(String.valueOf(s.getId()));
-                sensorValueField.setText(GuiFormatters.formatInputDouble(row.getItem().getValue()));
+                sensorValueField.setText(item.value() != null
+                        ? GuiFormatters.formatInputDouble(item.value().getValue())
+                        : "");
                 syncingSensorCombo = true;
                 try {
                     if (knownSensors.containsKey(s.getId())) {
                         sensorCombo.setValue(knownSensors.get(s.getId()));
+                    } else {
+                        sensorCombo.setValue(s);
                     }
                 } finally {
                     syncingSensorCombo = false;
@@ -652,24 +682,59 @@ public class InputPanel extends VBox {
         });
     }
 
+    public void applyInitData(InitData data) {
+        if (data == null) {
+            initConstants = List.of();
+            initSensors = List.of();
+        } else {
+            initConstants = data.constants() != null
+                    ? data.constants().stream().filter(c -> c != null).toList()
+                    : List.of();
+            initSensors = data.sensors() != null
+                    ? data.sensors().stream().filter(s -> s != null).toList()
+                    : List.of();
+        }
+        rebuildConstants(List.of());
+        rebuildSensors(List.of());
+    }
+
     public void updateData(FullSystemData data) {
         if (data == null) {
             return;
         }
-        List<Constant<?>> constants = data.constants() != null ? data.constants() : List.of();
-        List<SensorValue> sensorValues = data.sensorValues() != null ? data.sensorValues() : List.of();
+        rebuildConstants(data.constants());
+        rebuildSensors(data.sensorValues());
+    }
 
-        tabBridgeBtn.setText("Мост и зона (" + constants.size() + ")");
-        tabEnvBtn.setText("Окружение (" + sensorValues.size() + ")");
+    private void rebuildConstants(List<Constant<?>> incomingConstants) {
+        Map<Integer, Constant<?>> incomingById = new LinkedHashMap<>();
+        if (incomingConstants != null) {
+            for (Constant<?> c : incomingConstants) {
+                if (c != null) {
+                    incomingById.put(c.getId(), c);
+                }
+            }
+        }
 
-        constantRows.setAll(constants);
-        sensorRows.setAll(sensorValues);
+        List<Constant<?>> merged = new ArrayList<>();
+        Map<Integer, Boolean> seenIds = new HashMap<>();
+        for (Constant<?> initConst : initConstants) {
+            Constant<?> effective = incomingById.getOrDefault(initConst.getId(), initConst);
+            merged.add(effective);
+            seenIds.put(initConst.getId(), Boolean.TRUE);
+        }
+        for (Constant<?> c : incomingById.values()) {
+            if (!seenIds.containsKey(c.getId())) {
+                merged.add(c);
+            }
+        }
+
+        tabBridgeBtn.setText("Мост и зона (" + merged.size() + ")");
+        constantRows.setAll(merged);
 
         knownConstants.clear();
-        for (Constant<?> c : constants) {
-            if (c != null) {
-                knownConstants.put(c.getId(), c);
-            }
+        for (Constant<?> c : merged) {
+            knownConstants.put(c.getId(), c);
         }
         syncingConstCombo = true;
         try {
@@ -682,11 +747,43 @@ public class InputPanel extends VBox {
         } finally {
             syncingConstCombo = false;
         }
+    }
+
+    private void rebuildSensors(List<SensorValue> incomingValues) {
+        Map<Integer, SensorValue> latestBySensorId = new LinkedHashMap<>();
+        if (incomingValues != null) {
+            for (SensorValue sv : incomingValues) {
+                if (sv == null || sv.getSensor() == null) {
+                    continue;
+                }
+                int id = sv.getSensor().getId();
+                SensorValue prev = latestBySensorId.get(id);
+                if (prev == null || isNewerOrTie(sv.getTime(), prev.getTime())) {
+                    latestBySensorId.put(id, sv);
+                }
+            }
+        }
+
+        List<SensorRow> rows = new ArrayList<>();
+        Map<Integer, Boolean> seenIds = new HashMap<>();
+        for (Sensor s : initSensors) {
+            rows.add(new SensorRow(s, latestBySensorId.get(s.getId())));
+            seenIds.put(s.getId(), Boolean.TRUE);
+        }
+        for (SensorValue sv : latestBySensorId.values()) {
+            Sensor s = sv.getSensor();
+            if (!seenIds.containsKey(s.getId())) {
+                rows.add(new SensorRow(s, sv));
+            }
+        }
+
+        tabEnvBtn.setText("Окружение (" + rows.size() + ")");
+        sensorRows.setAll(rows);
 
         knownSensors.clear();
-        for (SensorValue sv : sensorValues) {
-            if (sv != null && sv.getSensor() != null) {
-                knownSensors.put(sv.getSensor().getId(), sv.getSensor());
+        for (SensorRow r : rows) {
+            if (r.sensor() != null) {
+                knownSensors.put(r.sensor().getId(), r.sensor());
             }
         }
 
@@ -704,21 +801,35 @@ public class InputPanel extends VBox {
         }
     }
 
+    private static boolean isNewerOrTie(Instant candidate, Instant current) {
+        if (candidate == null && current == null) {
+            return true;
+        }
+        if (candidate == null) {
+            return false;
+        }
+        if (current == null) {
+            return true;
+        }
+        return !candidate.isBefore(current);
+    }
+
     private String formatConstantValue(Constant<?> c) {
-        if (c == null) {
-            return "";
+        if (c == null || c.getValue() == null) {
+            return "—";
         }
         if (c instanceof DoubleConstant dc) {
-            return dc.getValue() != null ? GuiFormatters.formatDouble(dc.getValue()) : "—";
+            return GuiFormatters.formatDouble(dc.getValue());
         }
         if (c instanceof TableConstant tc) {
-            int size = tc.getValue() != null ? tc.getValue().size() : 0;
-            return "Таблица (" + size + ")";
+            return "Таблица (" + tc.getValue().size() + ")";
         }
         return String.valueOf(c.getValue());
     }
 
     public void clear() {
+        initConstants = List.of();
+        initSensors = List.of();
         knownConstants.clear();
         knownSensors.clear();
         constantRows.clear();

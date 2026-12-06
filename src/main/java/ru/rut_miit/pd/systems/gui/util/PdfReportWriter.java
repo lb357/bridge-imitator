@@ -148,7 +148,8 @@ final class PdfReportWriter {
 
         // 3 Состояние группировок и систем датчиков
         canvas.drawSectionHeading("3 Состояние группировок и систем датчиков", 160);
-        if (latest != null && latest.sensorGroupValues() != null && !latest.sensorGroupValues().isEmpty()) {
+        Map<Integer, SensorGroupValue> grpById = GuiExporter.indexGroupsById(latest);
+        if (!grpById.isEmpty()) {
             List<List<PdfCell>> groupRows = new ArrayList<>();
             groupRows.add(List.of(
                     PdfCell.header("Группировка"),
@@ -166,7 +167,7 @@ final class PdfReportWriter {
                     PdfCell.header("Отклонение, %")
             ));
 
-            for (SensorGroupValue gv : latest.sensorGroupValues()) {
+            for (SensorGroupValue gv : grpById.values()) {
                 if (gv == null || gv.getSensorGroup() == null) {
                     continue;
                 }

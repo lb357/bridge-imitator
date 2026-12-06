@@ -1,6 +1,7 @@
 package ru.rut_miit.pd.systems.gui.model;
 
 import ru.rut_miit.pd.dto.FullSystemData;
+import ru.rut_miit.pd.dto.InitData;
 import ru.rut_miit.pd.model.SafetyValue;
 import ru.rut_miit.pd.model.SystemStatus;
 import ru.rut_miit.pd.model.TrendValue;
@@ -80,8 +81,25 @@ public class GuiHistoryStore {
     private final TreeMap<Instant, Snapshot> history = new TreeMap<>();
     private final Map<Integer, String> knownGroups = new LinkedHashMap<>();
     private final Map<Integer, Double> groupWarningPercents = new LinkedHashMap<>();
+    private InitData initData;
     private FullSystemData latestData;
     private Instant lastUpdatedAt;
+
+    public void applyInitData(InitData data) {
+        this.initData = data;
+        if (data == null || data.sensorGroups() == null) {
+            return;
+        }
+        for (SensorGroup group : data.sensorGroups()) {
+            if (group == null) {
+                continue;
+            }
+            String label = group.getLabel() != null ? group.getLabel() : ("Группа " + group.getId());
+            double warningPercent = group.getWarningValue() * 100.0;
+            knownGroups.put(group.getId(), label);
+            groupWarningPercents.put(group.getId(), warningPercent);
+        }
+    }
 
     public void recordUpdate(FullSystemData data) {
         if (data == null) {
@@ -105,22 +123,31 @@ public class GuiHistoryStore {
             timestamp = Instant.now();
         }
 
-        Map<Integer, GroupPoint> groupMap = new LinkedHashMap<>();
+        Map<Integer, SensorGroupValue> latestGroupValues = new LinkedHashMap<>();
         if (groupValues != null) {
             for (SensorGroupValue gv : groupValues) {
                 if (gv == null || gv.getSensorGroup() == null) {
                     continue;
                 }
-                SensorGroup group = gv.getSensorGroup();
-                String label = group.getLabel() != null ? group.getLabel() : ("Группа " + group.getId());
-                double warningPercent = group.getWarningValue() * 100.0;
-                knownGroups.put(group.getId(), label);
-                groupWarningPercents.put(group.getId(), warningPercent);
-                groupMap.put(
-                        group.getId(),
-                        new GroupPoint(group.getId(), label, gv.getValue() * 100.0, warningPercent, gv.getStatus())
-                );
+                int gid = gv.getSensorGroup().getId();
+                SensorGroupValue prev = latestGroupValues.get(gid);
+                if (isNewerOrTie(gv.getTime(), prev != null ? prev.getTime() : null, prev == null)) {
+                    latestGroupValues.put(gid, gv);
+                }
             }
+        }
+
+        Map<Integer, GroupPoint> groupMap = new LinkedHashMap<>();
+        for (SensorGroupValue gv : latestGroupValues.values()) {
+            SensorGroup group = gv.getSensorGroup();
+            String label = group.getLabel() != null ? group.getLabel() : ("Группа " + group.getId());
+            double warningPercent = group.getWarningValue() * 100.0;
+            knownGroups.put(group.getId(), label);
+            groupWarningPercents.put(group.getId(), warningPercent);
+            groupMap.put(
+                    group.getId(),
+                    new GroupPoint(group.getId(), label, gv.getValue() * 100.0, warningPercent, gv.getStatus())
+            );
         }
 
         Double safetyPercent = safety != null ? safety.getValue() * 100.0 : null;
@@ -148,21 +175,48 @@ public class GuiHistoryStore {
             return data.trendValue().getTime();
         }
         if (data.sensorGroupValues() != null) {
+            Instant latest = null;
             for (SensorGroupValue gv : data.sensorGroupValues()) {
                 if (gv != null && gv.getTime() != null) {
-                    return gv.getTime();
+                    if (latest == null || gv.getTime().isAfter(latest)) {
+                        latest = gv.getTime();
+                    }
                 }
+            }
+            if (latest != null) {
+                return latest;
             }
         }
         return null;
+    }
+
+    private static boolean isNewerOrTie(Instant candidate, Instant current, boolean noCurrent) {
+        if (noCurrent) {
+            return true;
+        }
+        if (candidate == null && current == null) {
+            return true;
+        }
+        if (candidate == null) {
+            return false;
+        }
+        if (current == null) {
+            return true;
+        }
+        return !candidate.isBefore(current);
     }
 
     public void clear() {
         history.clear();
         knownGroups.clear();
         groupWarningPercents.clear();
+        initData = null;
         latestData = null;
         lastUpdatedAt = null;
+    }
+
+    public InitData getInitData() {
+        return initData;
     }
 
     public FullSystemData getLatestData() {

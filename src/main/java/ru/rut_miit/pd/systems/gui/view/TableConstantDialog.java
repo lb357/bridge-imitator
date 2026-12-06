@@ -16,6 +16,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import ru.rut_miit.pd.systems.gui.util.GuiFormatters;
 
@@ -42,6 +43,7 @@ public class TableConstantDialog extends Dialog<Map<Integer, Double>> {
     public TableConstantDialog(String title, Map<Integer, Double> initialData, boolean darkTheme) {
         setTitle("Табличная константа");
         setHeaderText(title != null ? title : "Редактирование таблицы");
+        setResizable(true);
 
         if (initialData != null) {
             Map<Integer, Double> sorted = new TreeMap<>(initialData);
@@ -68,13 +70,17 @@ public class TableConstantDialog extends Dialog<Map<Integer, Double>> {
 
         TextField keyField = new TextField();
         keyField.setPromptText("Ключ (целое)");
-        keyField.setPrefWidth(120);
+        keyField.setMinWidth(105);
+        keyField.setPrefWidth(115);
 
         TextField valField = new TextField();
         valField.setPromptText("Значение");
+        valField.setMinWidth(110);
+        valField.setPrefWidth(140);
         HBox.setHgrow(valField, Priority.ALWAYS);
 
         Button addBtn = new Button("Добавить / Обновить");
+        addBtn.setMinWidth(Region.USE_PREF_SIZE);
         addBtn.setOnAction(e -> {
             errorLabel.setText("");
             int key;
@@ -97,6 +103,7 @@ public class TableConstantDialog extends Dialog<Map<Integer, Double>> {
         });
 
         Button removeBtn = new Button("Удалить");
+        removeBtn.setMinWidth(Region.USE_PREF_SIZE);
         removeBtn.setOnAction(e -> {
             EntryRow selected = table.getSelectionModel().getSelectedItem();
             if (selected != null) {
@@ -111,8 +118,10 @@ public class TableConstantDialog extends Dialog<Map<Integer, Double>> {
 
         VBox content = new VBox(10, table, controls, errorLabel);
         content.setPadding(new Insets(12));
-        content.setPrefWidth(480);
+        content.setMinWidth(580);
+        content.setPrefWidth(620);
 
+        getDialogPane().setMinWidth(600);
         getDialogPane().setContent(content);
 
         java.net.URL cssUrl = getClass().getResource("/ru/rut_miit/pd/systems/gui/styles.css");

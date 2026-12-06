@@ -26,6 +26,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import ru.rut_miit.pd.dto.FullSystemData;
+import ru.rut_miit.pd.dto.InitData;
 import ru.rut_miit.pd.dto.SensorSetter;
 import ru.rut_miit.pd.dto.constant.ConstantSetter;
 import ru.rut_miit.pd.engine.Engine;
@@ -55,6 +56,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.prefs.Preferences;
@@ -89,6 +91,7 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
     private boolean darkTheme = loadDarkThemePreference();
     private volatile boolean lastProcessingState = false;
     private volatile boolean attached = false;
+    private InitData initData;
 
     public GraphicalInterface(Engine engine) {
         super(engine);
@@ -134,7 +137,6 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
 
             @Override
             public void onReset() {
-                getEngine().publish(new GuiResetEvent());
                 historyStore.clear();
                 inputPanel.clear();
                 operatorPanel.clear();
@@ -142,6 +144,7 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
                 if (topUpdatedLabel != null) {
                     topUpdatedLabel.setText("Обновлено: —");
                 }
+                getEngine().publish(new GuiResetEvent());
                 showToast("Значения сброшены");
             }
 
@@ -230,6 +233,9 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
         attached = true;
         applyTheme(darkTheme);
         applyProcessingState(lastProcessingState);
+        if (initData != null) {
+            applyInitData(initData);
+        }
         if (historyStore.getLatestData() != null) {
             applyUpdatedData(historyStore.getLatestData());
         }
@@ -366,6 +372,12 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
         }
     }
 
+    private void applyInitData(InitData data) {
+        inputPanel.applyInitData(data);
+        operatorPanel.applyInitData(data);
+        analysisPanel.refresh(historyStore);
+    }
+
     private void applyUpdatedData(FullSystemData data) {
         inputPanel.updateData(data);
         operatorPanel.updateData(data);
@@ -378,8 +390,14 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
 
     private void handleExportConstants() {
         FullSystemData latest = historyStore.getLatestData();
-        List<Constant<?>> constants =
-                latest != null && latest.constants() != null ? latest.constants() : List.of();
+        List<Constant<?>> constants;
+        if (latest != null && latest.constants() != null && !latest.constants().isEmpty()) {
+            constants = latest.constants();
+        } else if (initData != null && initData.constants() != null) {
+            constants = initData.constants();
+        } else {
+            constants = List.of();
+        }
         File target = chooseSaveFile(
                 "Экспорт констант",
                 "bridge-constants-" + FILE_STAMP_FMT.format(LocalDateTime.now()) + ".json",
@@ -510,7 +528,32 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
 
     @Override
     public void onDssInit(DssInitEvent event) {
-        // todo
-        getLogger().info(event.getData().toString());
+        if (event == null || event.getData() == null) {
+            return;
+        }
+        InitData snapshot = copyInitData(event.getData());
+        runOnFx(() -> {
+            this.initData = snapshot;
+            historyStore.applyInitData(snapshot);
+            if (attached) {
+                applyInitData(snapshot);
+            }
+        });
+    }
+
+    private static InitData copyInitData(InitData raw) {
+        return new InitData(
+                copyNonNull(raw.sensors()),
+                copyNonNull(raw.sensorSystems()),
+                copyNonNull(raw.sensorGroups()),
+                copyNonNull(raw.constants())
+        );
+    }
+
+    private static <T> List<T> copyNonNull(List<T> source) {
+        if (source == null || source.isEmpty()) {
+            return List.of();
+        }
+        return source.stream().filter(Objects::nonNull).toList();
     }
 }
