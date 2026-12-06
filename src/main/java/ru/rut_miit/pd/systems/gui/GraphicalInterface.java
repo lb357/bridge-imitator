@@ -33,6 +33,7 @@ import ru.rut_miit.pd.engine.EngineSystem;
 import ru.rut_miit.pd.model.constant.Constant;
 import ru.rut_miit.pd.model.sensor.SensorValue;
 import ru.rut_miit.pd.systems.dps.event.DpsProcessingEvent;
+import ru.rut_miit.pd.systems.dss.event.DssInitEvent;
 import ru.rut_miit.pd.systems.dss.event.DssUpdatedEvent;
 import ru.rut_miit.pd.systems.gui.event.GuiResetEvent;
 import ru.rut_miit.pd.systems.gui.event.GuiSetConstantEvent;
@@ -93,6 +94,7 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
         super(engine);
         getEngine().subscribe(DpsProcessingEvent.class, this::onDpsProcessing);
         getEngine().subscribe(DssUpdatedEvent.class, this::onDssUpdated);
+        getEngine().subscribe(DssInitEvent.class, this::onDssInit);
     }
 
     public void attach(Stage stage) {
@@ -233,6 +235,7 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
         }
 
         stage.show();
+        getEngine().publish(new GuiResetEvent());
     }
 
     private void applyTheme(boolean dark) {
@@ -503,5 +506,10 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
             alert.getDialogPane().getStyleClass().add("dark-theme");
         }
         alert.showAndWait();
+    }
+
+    @Override
+    public void onDssInit(DssInitEvent event) {
+        // todo
     }
 }

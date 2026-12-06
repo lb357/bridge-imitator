@@ -1,9 +1,6 @@
 package ru.rut_miit.pd.systems.dss;
 
-import ru.rut_miit.pd.dto.FullSystemData;
-import ru.rut_miit.pd.dto.InstantData;
-import ru.rut_miit.pd.dto.ProcessResult;
-import ru.rut_miit.pd.dto.SensorSetter;
+import ru.rut_miit.pd.dto.*;
 import ru.rut_miit.pd.dto.constant.ConstantSetter;
 import ru.rut_miit.pd.dto.constant.DoubleConstantSetter;
 import ru.rut_miit.pd.dto.constant.TableConstantSetter;
@@ -29,6 +26,7 @@ import ru.rut_miit.pd.systems.dps.event.DpsDataEvent;
 import ru.rut_miit.pd.systems.dps.event.DpsInstantsEvent;
 import ru.rut_miit.pd.systems.dps.event.DpsResultEvent;
 import ru.rut_miit.pd.systems.dss.event.DssDataEvent;
+import ru.rut_miit.pd.systems.dss.event.DssInitEvent;
 import ru.rut_miit.pd.systems.dss.event.DssInstantsEvent;
 import ru.rut_miit.pd.systems.dss.event.DssUpdatedEvent;
 import ru.rut_miit.pd.systems.gui.event.GuiResetEvent;
@@ -52,7 +50,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
     public DataStorage(Engine engine) {
         super(engine);
-        init(sensors, sensorSystems, sensorGroups);
+        init();
         getEngine().subscribe(DpsDataEvent.class, this::onDpsData);
         getEngine().subscribe(DpsInstantsEvent.class, this::onDpsInstants);
         getEngine().subscribe(DpsResultEvent.class, this::onDpsResult);
@@ -61,11 +59,11 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
         getEngine().subscribe(GuiResetEvent.class, this::onGuiReset);
     }
 
-    private static void init(
-            List<Sensor> sensors,
-            List<SensorSystem> sensorSystems,
-            List<SensorGroup> sensorGroups
-    ) {
+    private void init() {
+        sensors.clear();
+        sensorSystems.clear();
+        sensorGroups.clear();
+
         SensorFunctionType defaultFuncType = SensorFunctionType.values()[0];
         SensorSystemType defaultSysType = SensorSystemType.values()[0];
         SystemStatus defaultStatus = SystemStatus.values()[0];
@@ -249,7 +247,14 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
         sensorGroupValues.clear();
         safetyValues.clear();
         trendValues.clear();
+        init();
 
+        getEngine().publish(new DssInitEvent(new InitData(
+                sensors,
+                sensorSystems,
+                sensorGroups,
+                constants
+        )));
         publishFullSystemData();
     }
 
