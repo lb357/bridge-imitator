@@ -50,7 +50,6 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
 
     public DataStorage(Engine engine) {
         super(engine);
-        init();
         getEngine().subscribe(DpsDataEvent.class, this::onDpsData);
         getEngine().subscribe(DpsInstantsEvent.class, this::onDpsInstants);
         getEngine().subscribe(DpsResultEvent.class, this::onDpsResult);
@@ -63,6 +62,7 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
         sensors.clear();
         sensorSystems.clear();
         sensorGroups.clear();
+        constants.clear();
 
         SensorFunctionType defaultFuncType = SensorFunctionType.values()[0];
         SensorSystemType defaultSysType = SensorSystemType.values()[0];
