@@ -1,7 +1,6 @@
 package ru.rut_miit.pd.engine;
 
 import java.util.logging.Handler;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public abstract class EngineSystem {

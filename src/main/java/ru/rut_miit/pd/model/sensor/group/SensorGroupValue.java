@@ -1,10 +1,7 @@
 package ru.rut_miit.pd.model.sensor.group;
 
 import ru.rut_miit.pd.model.SystemStatus;
-import ru.rut_miit.pd.model.sensor.system.SensorSystem;
-
 import java.time.Instant;
-import java.util.List;
 
 public class SensorGroupValue {
     private final Instant time;

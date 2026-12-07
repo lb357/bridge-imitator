@@ -82,8 +82,8 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
             return;
         }
 
-        double safetyValue = sensorGroupValues.isEmpty() ? 0 : sensorGroupValues.stream().mapToDouble(SensorGroupValue::getValue).max().getAsDouble();
-        double trendValue = sensorGroupValues.isEmpty() ? 0 : sensorGroupValues.stream().mapToDouble(SensorGroupValue::getValue).sum() / sensorGroupValues.size();
+        double safetyValue = sensorGroupValues.stream().mapToDouble(SensorGroupValue::getValue).max().getAsDouble();
+        double trendValue = sensorGroupValues.stream().mapToDouble(SensorGroupValue::getValue).sum() / sensorGroupValues.size();
 
         ProcessResult result = new ProcessResult(
                 time,
@@ -131,7 +131,6 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
                 Map<Integer, Double> table = ((TableConstant) constants.getFirst()).getValue();
                 if (sensorSystemType.equals(SensorSystemType.PRODUCT)) {
                     if (systemSensorsValues.size() < 2 || systemSensorsValues.stream().anyMatch(Objects::isNull)) return null;
-                    System.out.println(systemSensorsValues.toString());
                     return systemSensorsValues.getFirst() * table.get(systemSensorsValues.get(1).intValue());
                 }
             }
@@ -142,7 +141,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
     private SystemStatus getGroupStatus(Double value, Double warningValue) {
         if (value >= 1.0) {
             return SystemStatus.ALERT;
-        } else if (warningValue <= value && value < 1.0) {
+        } else if (warningValue <= value) {
             return SystemStatus.WARNING;
         } else {
             return SystemStatus.NORMAL;
@@ -152,7 +151,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
     private SystemStatus getSafetyStatus(Double value) {
         if (value >= 1.0) {
             return SystemStatus.ALERT;
-        } else if (0.8 <= value && value < 1.0) {
+        } else if (0.8 <= value) {
             return SystemStatus.WARNING;
         } else {
             return SystemStatus.NORMAL;
