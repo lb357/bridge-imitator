@@ -372,11 +372,32 @@ public class AnalysisPanel extends VBox {
     }
 
     private String formatHorizon(Duration horizon) {
-        long hours = horizon.toHours();
-        if (hours >= 48) {
-            return "+" + Math.round(hours / 24.0) + " дн.";
+        if (horizon == null) {
+            return "+0 с";
         }
-        return "+" + Math.max(1L, hours) + " ч";
+        long totalSeconds = Math.max(1L, Math.round(horizon.toMillis() / 1000.0));
+        if (totalSeconds < 60L) {
+            return "+" + totalSeconds + " с";
+        }
+        if (totalSeconds < 600L) {
+            long mins = totalSeconds / 60L;
+            long secs = totalSeconds % 60L;
+            return secs == 0L ? ("+" + mins + " мин") : ("+" + mins + " мин " + secs + " с");
+        }
+        if (totalSeconds < 3600L) {
+            long mins = Math.round(totalSeconds / 60.0);
+            return mins < 60L ? ("+" + mins + " мин") : "+1 ч";
+        }
+        if (totalSeconds < 48L * 3600L) {
+            long totalMinutes = Math.round(totalSeconds / 60.0);
+            long hours = totalMinutes / 60L;
+            long mins = totalMinutes % 60L;
+            if (mins == 0L || hours >= 12L) {
+                return "+" + Math.round(totalSeconds / 3600.0) + " ч";
+            }
+            return "+" + hours + " ч " + mins + " мин";
+        }
+        return "+" + Math.round(totalSeconds / 86400.0) + " дн.";
     }
 
     private List<ChartCanvas.Series> buildTrendSeries(

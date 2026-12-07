@@ -188,8 +188,9 @@ public class ChartCanvas extends Pane {
             }
         }
 
-        double maxY = Math.max(120.0, Math.ceil((maxDataY + 10.0) / 20.0) * 20.0);
-        double step = maxY <= 140 ? 20.0 : (maxY <= 250 ? 25.0 : 50.0);
+        double rawMax = Math.max(120.0, maxDataY + 10.0);
+        double step = chooseYStep(rawMax);
+        double maxY = Math.ceil(rawMax / step) * step;
 
         // Horizontal solid subtle gridlines + left tick marks + monospace Y labels
         Font monoTickFont = Font.font("Monospaced", 10);
@@ -449,6 +450,21 @@ public class ChartCanvas extends Pane {
             gc.setLineDashes((double[]) null);
             cursorX = lineStart - 12.0;
         }
+    }
+
+    private static double chooseYStep(double rawMax) {
+        double[] multipliers = {1.0, 2.0, 2.5, 5.0};
+        double scale = 10.0;
+        while (scale < 1e9) {
+            for (double m : multipliers) {
+                double candidate = scale * m;
+                if (candidate >= 20.0 && Math.ceil(rawMax / candidate) <= 8.0) {
+                    return candidate;
+                }
+            }
+            scale *= 10.0;
+        }
+        return Math.ceil(rawMax / 8.0);
     }
 
     private double yCoord(double value, double top, double plotH, double maxY) {

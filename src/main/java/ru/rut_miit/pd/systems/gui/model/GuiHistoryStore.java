@@ -27,6 +27,7 @@ public class GuiHistoryStore {
 
     public enum TimeInterval {
         ALL("Всё время", null),
+        MINUTES_5("5 минут", Duration.ofMinutes(5)),
         HOUR_1("1 час", Duration.ofHours(1)),
         HOURS_24("24 часа", Duration.ofHours(24)),
         DAYS_7("7 дней", Duration.ofDays(7)),
@@ -283,7 +284,8 @@ public class GuiHistoryStore {
     }
 
     /**
-     * Линейная регрессия МНК по точкам тренда S и построение прогноза вперёд.
+     * Взвешенная линейная регрессия (с экспоненциальным приоритетом недавних точек)
+     * по точкам тренда S и построение непрерывного прогноза от текущего значения.
      */
     public Optional<LinearRegressionResult> computeLinearExtrapolation(List<TimeValuePoint> points) {
         if (points == null || points.size() < 2) {
@@ -292,56 +294,69 @@ public class GuiHistoryStore {
 
         Instant t0 = points.getFirst().time();
         Instant lastTime = points.getLast().time();
-        double spanSeconds = Duration.between(t0, lastTime).toMillis() / 1000.0;
-        if (spanSeconds <= 0.0) {
+        long spanMillis = Duration.between(t0, lastTime).toMillis();
+        if (spanMillis <= 0L) {
             return Optional.empty();
         }
+        double spanSeconds = spanMillis / 1000.0;
 
         int n = points.size();
-        double sumX = 0.0;
-        double sumY = 0.0;
         double[] xs = new double[n];
         double[] ys = new double[n];
+        double[] ws = new double[n];
+        double weightSum = 0.0;
+        double weightedSumX = 0.0;
+        double weightedSumY = 0.0;
+        final double decayLambda = 2.0;
+
         for (int i = 0; i < n; i++) {
             TimeValuePoint p = points.get(i);
             xs[i] = Duration.between(t0, p.time()).toMillis() / 1000.0;
             ys[i] = p.value();
-            sumX += xs[i];
-            sumY += ys[i];
+            double ageFraction = Math.max(0.0, (spanSeconds - xs[i]) / spanSeconds);
+            ws[i] = Math.exp(-decayLambda * ageFraction);
+            weightSum += ws[i];
+            weightedSumX += ws[i] * xs[i];
+            weightedSumY += ws[i] * ys[i];
         }
 
-        double meanX = sumX / n;
-        double meanY = sumY / n;
+        if (weightSum <= 0.0) {
+            return Optional.empty();
+        }
+
+        double meanX = weightedSumX / weightSum;
+        double meanY = weightedSumY / weightSum;
         double sxx = 0.0;
         double sxy = 0.0;
         for (int i = 0; i < n; i++) {
             double dx = xs[i] - meanX;
-            sxx += dx * dx;
-            sxy += dx * (ys[i] - meanY);
+            sxx += ws[i] * dx * dx;
+            sxy += ws[i] * dx * (ys[i] - meanY);
         }
         if (sxx <= 1e-9) {
             return Optional.empty();
         }
 
         double slope = sxy / sxx;
-        double intercept = meanY - slope * meanX;
-        double xLast = xs[n - 1];
+        double yLast = Math.max(0.0, ys[n - 1]);
 
-        long horizonSeconds = Math.max(3600L, Math.round(spanSeconds * 0.25));
-        Duration horizon = Duration.ofSeconds(horizonSeconds);
+        long horizonMillis = Math.max(1000L, Math.round(spanMillis * 0.25));
+        Duration horizon = Duration.ofMillis(horizonMillis);
+        double horizonSeconds = horizonMillis / 1000.0;
+        Instant endTime = lastTime.plusMillis(horizonMillis);
+        double rawEndValue = yLast + slope * horizonSeconds;
+        double endValue = Math.max(0.0, rawEndValue);
 
         List<TimeValuePoint> forecast = new ArrayList<>();
-        forecast.add(new TimeValuePoint(lastTime, points.getLast().value()));
-
-        int steps = 4;
-        for (int i = 1; i <= steps; i++) {
-            long dtSec = Math.round(horizonSeconds * (i / (double) steps));
-            Instant ft = lastTime.plusSeconds(dtSec);
-            double fv = Math.max(0.0, intercept + slope * (xLast + dtSec));
-            forecast.add(new TimeValuePoint(ft, fv));
+        forecast.add(new TimeValuePoint(lastTime, yLast));
+        if (slope < -1e-12 && yLast > 0.0 && rawEndValue < 0.0) {
+            long zeroMillis = Math.round((-yLast / slope) * 1000.0);
+            if (zeroMillis > 0L && zeroMillis < horizonMillis) {
+                forecast.add(new TimeValuePoint(lastTime.plusMillis(zeroMillis), 0.0));
+            }
         }
+        forecast.add(new TimeValuePoint(endTime, endValue));
 
-        TimeValuePoint end = forecast.getLast();
-        return Optional.of(new LinearRegressionResult(slope, end.time(), end.value(), forecast, horizon));
+        return Optional.of(new LinearRegressionResult(slope, endTime, endValue, List.copyOf(forecast), horizon));
     }
 }
