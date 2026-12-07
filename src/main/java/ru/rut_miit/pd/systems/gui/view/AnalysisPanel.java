@@ -261,7 +261,8 @@ public class AnalysisPanel extends VBox {
 
         // Trend S chart
         List<GuiHistoryStore.TimeValuePoint> trendPoints = store.getTrendSeries(snapshots);
-        Optional<GuiHistoryStore.LinearRegressionResult> forecastOpt = store.computeLinearExtrapolation(trendPoints);
+        Optional<GuiHistoryStore.LinearRegressionResult> forecastOpt =
+                store.computeLinearExtrapolation(trendPoints, interval);
         List<ChartCanvas.Series> trendSeries = buildTrendSeries(trendPoints, forecastOpt, darkTheme);
         Instant nowDivider = (forecastOpt.isPresent() && !trendPoints.isEmpty())
                 ? trendPoints.getLast().time()
@@ -397,7 +398,8 @@ public class AnalysisPanel extends VBox {
             }
             return "+" + hours + " ч " + mins + " мин";
         }
-        return "+" + Math.round(totalSeconds / 86400.0) + " дн.";
+        double days = Math.round((totalSeconds / 86400.0) * 10.0) / 10.0;
+        return "+" + GuiFormatters.formatDouble(days) + " дн.";
     }
 
     private List<ChartCanvas.Series> buildTrendSeries(
@@ -551,10 +553,11 @@ public class AnalysisPanel extends VBox {
     public BufferedImage snapshotTrendChart() {
         List<ChartCanvas.Series> printSeries = List.of();
         if (currentStore != null) {
-            List<GuiHistoryStore.Snapshot> snapshots = currentStore.getFilteredSnapshots(getSelectedInterval());
+            GuiHistoryStore.TimeInterval interval = getSelectedInterval();
+            List<GuiHistoryStore.Snapshot> snapshots = currentStore.getFilteredSnapshots(interval);
             List<GuiHistoryStore.TimeValuePoint> trendPoints = currentStore.getTrendSeries(snapshots);
             Optional<GuiHistoryStore.LinearRegressionResult> forecastOpt =
-                    currentStore.computeLinearExtrapolation(trendPoints);
+                    currentStore.computeLinearExtrapolation(trendPoints, interval);
             printSeries = buildMonoTrendSeries(trendPoints, forecastOpt);
         }
         return trendChart.renderPrintSnapshot(780, 340, printSeries);

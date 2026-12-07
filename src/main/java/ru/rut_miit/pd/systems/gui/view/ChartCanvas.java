@@ -154,7 +154,37 @@ public class ChartCanvas extends Pane {
                 && warningThresholdPercent > 0.0
                 && warningThresholdPercent < 100.0;
 
-        double left = 48;
+        Instant minTime = null;
+        Instant maxTime = null;
+        double maxDataY = 0.0;
+        int totalPoints = 0;
+
+        if (renderSeries != null) {
+            for (Series s : renderSeries) {
+                if (s.points() == null) {
+                    continue;
+                }
+                for (GuiHistoryStore.TimeValuePoint p : s.points()) {
+                    totalPoints++;
+                    if (minTime == null || p.time().isBefore(minTime)) {
+                        minTime = p.time();
+                    }
+                    if (maxTime == null || p.time().isAfter(maxTime)) {
+                        maxTime = p.time();
+                    }
+                    if (Double.isFinite(p.value())) {
+                        maxDataY = Math.max(maxDataY, p.value());
+                    }
+                }
+            }
+        }
+
+        double rawMax = Math.max(120.0, maxDataY + 10.0);
+        double step = chooseYStep(rawMax);
+        double maxY = Math.ceil(rawMax / step) * step;
+
+        int maxYDigits = String.valueOf(Math.round(maxY)).length();
+        double left = Math.max(48.0, 26.0 + maxYDigits * 6.5);
         double right = showWarningRail ? 80 : 18;
         double top = drawLegend ? 36 : 22;
         double bottom = 30;
@@ -164,33 +194,6 @@ public class ChartCanvas extends Pane {
         if (drawLegend && renderSeries != null && !renderSeries.isEmpty()) {
             drawInlineLegend(gc, left, plotW, renderSeries, textMuted);
         }
-
-        Instant minTime = null;
-        Instant maxTime = null;
-        double maxDataY = 0.0;
-        int totalPoints = 0;
-
-        for (Series s : renderSeries) {
-            if (s.points() == null) {
-                continue;
-            }
-            for (GuiHistoryStore.TimeValuePoint p : s.points()) {
-                totalPoints++;
-                if (minTime == null || p.time().isBefore(minTime)) {
-                    minTime = p.time();
-                }
-                if (maxTime == null || p.time().isAfter(maxTime)) {
-                    maxTime = p.time();
-                }
-                if (Double.isFinite(p.value())) {
-                    maxDataY = Math.max(maxDataY, p.value());
-                }
-            }
-        }
-
-        double rawMax = Math.max(120.0, maxDataY + 10.0);
-        double step = chooseYStep(rawMax);
-        double maxY = Math.ceil(rawMax / step) * step;
 
         // Horizontal solid subtle gridlines + left tick marks + monospace Y labels
         Font monoTickFont = Font.font("Monospaced", 10);
@@ -254,17 +257,20 @@ public class ChartCanvas extends Pane {
         if (showWarningRail) {
             double warn = warningThresholdPercent;
             double yWarn = yCoord(warn, top, plotH, maxY);
+            double y100 = yCoord(100.0, top, plotH, maxY);
             gc.setStroke(Color.color(warningColor.getRed(), warningColor.getGreen(), warningColor.getBlue(), 0.72));
             gc.setLineWidth(1);
             gc.setLineDashes(6, 4);
             gc.strokeLine(left, yWarn, left + plotW, yWarn);
             gc.setLineDashes((double[]) null);
 
-            gc.setFill(warningTextColor);
-            gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 9.5));
-            gc.setTextAlign(TextAlignment.LEFT);
-            gc.setTextBaseline(VPos.BOTTOM);
-            gc.fillText("Внимание " + GuiFormatters.formatDouble(warn) + "%", left + 6, yWarn - 3);
+            if (maxY <= 100.0 || (yWarn - y100) >= 13.0) {
+                gc.setFill(warningTextColor);
+                gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 9.5));
+                gc.setTextAlign(TextAlignment.LEFT);
+                gc.setTextBaseline(VPos.BOTTOM);
+                gc.fillText("Внимание " + GuiFormatters.formatDouble(warn) + "%", left + 6, yWarn - 3);
+            }
 
             double railX = left + plotW + 2;
             double railW = 4;

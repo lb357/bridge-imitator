@@ -49,6 +49,14 @@ public class GuiHistoryStore {
             return duration;
         }
 
+        public Duration getForecastHorizon() {
+            if (duration == null) {
+                return Duration.ofDays(7);
+            }
+            long horizonMillis = Math.max(1000L, Math.round(duration.toMillis() * 0.25));
+            return Duration.ofMillis(horizonMillis);
+        }
+
         @Override
         public String toString() {
             return label;
@@ -288,6 +296,17 @@ public class GuiHistoryStore {
      * по точкам тренда S и построение непрерывного прогноза от текущего значения.
      */
     public Optional<LinearRegressionResult> computeLinearExtrapolation(List<TimeValuePoint> points) {
+        return computeLinearExtrapolation(points, TimeInterval.ALL);
+    }
+
+    /**
+     * Взвешенная линейная регрессия (с экспоненциальным приоритетом недавних точек)
+     * по точкам тренда S и построение непрерывного прогноза на горизонт, зависящий от интервала.
+     */
+    public Optional<LinearRegressionResult> computeLinearExtrapolation(
+            List<TimeValuePoint> points,
+            TimeInterval interval
+    ) {
         if (points == null || points.size() < 2) {
             return Optional.empty();
         }
@@ -340,8 +359,9 @@ public class GuiHistoryStore {
         double slope = sxy / sxx;
         double yLast = Math.max(0.0, ys[n - 1]);
 
-        long horizonMillis = Math.max(1000L, Math.round(spanMillis * 0.25));
-        Duration horizon = Duration.ofMillis(horizonMillis);
+        TimeInterval effectiveInterval = interval != null ? interval : TimeInterval.ALL;
+        Duration horizon = effectiveInterval.getForecastHorizon();
+        long horizonMillis = Math.max(1000L, horizon.toMillis());
         double horizonSeconds = horizonMillis / 1000.0;
         Instant endTime = lastTime.plusMillis(horizonMillis);
         double rawEndValue = yLast + slope * horizonSeconds;

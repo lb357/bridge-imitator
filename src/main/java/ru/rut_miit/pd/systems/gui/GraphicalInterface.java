@@ -440,7 +440,7 @@ public class GraphicalInterface extends EngineSystem implements GraphicalUserInt
         GuiHistoryStore.TimeInterval interval = analysisPanel.getSelectedInterval();
         List<GuiHistoryStore.Snapshot> filtered = historyStore.getFilteredSnapshots(interval);
         Optional<GuiHistoryStore.LinearRegressionResult> forecast =
-                historyStore.computeLinearExtrapolation(historyStore.getTrendSeries(filtered));
+                historyStore.computeLinearExtrapolation(historyStore.getTrendSeries(filtered), interval);
 
         File target = chooseSaveFile(
                 "Экспорт аналитического отчёта",
