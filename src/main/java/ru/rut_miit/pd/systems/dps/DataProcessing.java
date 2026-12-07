@@ -160,7 +160,7 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
 
     public void onDpsSchedule(DpsScheduleEvent event) {
         try {
-            getLogger().log(Level.INFO, "onDpsSchedule called");
+            getLogger().log(Level.FINE, "onDpsSchedule called");
             if (!isProcessing()) {
                 setProcessing(true);
                 getEngine().publish(new DpsInstantsEvent());

@@ -15,24 +15,28 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class Engine {
-    Long executionDelay = 3000L;
-    Level loggingLevel = Level.ALL;
-
-    private final DataImitation dataImitation;
-    private final DataProcessing dataProcessing;
-    private final DataStorage dataStorage;
-    private final GraphicalInterface graphicalInterface;
+    private static final String VERSION = "1.0";
+    private static final String GITHUB_URL = "https://github.com/lb357/bridge-imitator";
+    private static final Long EXECUTION_DELAY = 1000L;
+    private static final Level LOGGING_LEVEL = Level.INFO;
 
     ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final Map<Class<? extends EngineEvent<?>>, List<Consumer<EngineEvent<?>>>> subscribers = new HashMap<>();
 
+    private final DataImitation dataImitation = new DataImitation(this);
+    private final DataProcessing dataProcessing = new DataProcessing(this);
+    private final DataStorage dataStorage = new DataStorage(this);
+    private final GraphicalInterface graphicalInterface = new GraphicalInterface(this);
+
     public Engine() {
-        this.dataImitation = new DataImitation(this);
-        this.dataProcessing = new DataProcessing(this);
-        this.dataStorage = new DataStorage(this);
-        this.graphicalInterface = new GraphicalInterface(this);
+        Logger logger = Logger.getLogger(this.getClass().getName());
+        logger.setLevel(getLoggingLevel());
+        logger.info("Bridge Imitator (v.%s)".formatted(getVersion()));
+        logger.info("See more information on our GitHub: %s".formatted(GITHUB_URL));
+        logger.info("UVP-212 (2/25) RUT (MIIT)");
     }
 
     public <E extends EngineEvent<?>> void subscribe(Class<E> engineEventType, Consumer<E> handler) {
@@ -74,10 +78,13 @@ public class Engine {
     }
 
     public Long getExecutionDelay() {
-        return executionDelay;
+        return EXECUTION_DELAY;
     }
 
     public Level getLoggingLevel() {
-        return loggingLevel;
+        return LOGGING_LEVEL;
     }
+
+    public String getVersion() {return VERSION;}
+
 }
