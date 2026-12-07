@@ -815,9 +815,20 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
     private void publishFullSystemData() {
         SafetyValue latestSafety = safetyValues.isEmpty() ? null : safetyValues.getLast();
         TrendValue latestTrend = trendValues.isEmpty() ? null : trendValues.getLast();
+        Instant now = Instant.now();
         getEngine().publish(new DssUpdatedEvent(
                 new FullSystemData(
-                        new ArrayList<>(sensorValues),
+                        new ArrayList<>(
+                                sensorValues
+                                        .stream()
+                                        .filter(
+                                                sensorValue ->
+                                                        sensorValue.getTime().isBefore(now)
+                                                                ||
+                                                        sensorValue.getTime().equals(now)
+                                        )
+                                        .toList()
+                        ),
                         new ArrayList<>(constants),
                         latestSafety,
                         new ArrayList<>(sensorSystemValues),
