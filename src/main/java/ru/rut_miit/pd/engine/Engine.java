@@ -34,7 +34,7 @@ public class Engine {
     public Engine() {
         Logger logger = Logger.getLogger(this.getClass().getName());
         logger.setLevel(getLoggingLevel());
-        logger.info("Bridge Imitator (v.%s)".formatted(getVersion()));
+        logger.info("Bridge Imitator (version %s)".formatted(getVersion()));
         logger.info("See more information on our GitHub: %s".formatted(GITHUB_URL));
         logger.info("UVP-212 (2/25) RUT (MIIT)");
     }

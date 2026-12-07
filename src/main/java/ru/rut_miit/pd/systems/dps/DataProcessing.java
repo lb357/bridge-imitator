@@ -60,10 +60,9 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
                 Double xi = xiFunction(sensorSystem.getSensorSystemType(), systemSensorsValues, sensorSystem.getConstants());
                 //if (xi == null) throw new IllegalArgumentException("Incorrect sensor system");
                 if (xi == null) {
-                    getLogger().log(Level.WARNING, "Incorrect sensor system or values not found for sensor system #%d %s".formatted(
-                            sensorSystem.getId(),
-                            sensorSystem.getLabel())
-                    );
+                    getLogger().log(Level.WARNING, "Incorrect sensor system or values not found for sensor system #%d".formatted(
+                            sensorSystem.getId()
+                    ));
                     continue;
                 }
                 double ri = Math.abs(xi/sensorSystem.getStandardValue());
