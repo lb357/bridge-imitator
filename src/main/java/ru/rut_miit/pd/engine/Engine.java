@@ -18,7 +18,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class Engine {
-    private static final String VERSION = "1.0";
+    private static final String VERSION = "1.1";
     private static final String GITHUB_URL = "https://github.com/lb357/bridge-imitator";
     private static final Long EXECUTION_DELAY = 1000L;
     private static final Level LOGGING_LEVEL = Level.INFO;
