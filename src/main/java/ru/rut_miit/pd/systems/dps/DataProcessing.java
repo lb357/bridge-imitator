@@ -111,16 +111,16 @@ public class DataProcessing extends EngineSystem implements DataProcessingSystem
                     case SRDCOS -> {
                         if ((systemSensorsValues.size() < 2 || systemSensorsValues.stream().anyMatch(Objects::isNull))) yield null;
                         yield (Math.pow(
-                            (systemSensorsValues.get(1) * Math.cos(
-                                    Math.toRadians(systemSensorsValues.get(2)) + ((DoubleConstant) constants.getFirst()).getValue()
+                            (systemSensorsValues.get(0) * Math.cos(
+                                    Math.toRadians(systemSensorsValues.get(1)) + ((DoubleConstant) constants.getFirst()).getValue()
                             )), 2
                         ));
                     }
                     case SRDSIN -> {
                         if ((systemSensorsValues.size() < 2 || systemSensorsValues.stream().anyMatch(Objects::isNull))) yield null;
                         yield (Math.pow(
-                            (systemSensorsValues.get(1) * Math.sin(
-                                    Math.toRadians(systemSensorsValues.get(2)) + ((DoubleConstant) constants.getFirst()).getValue()
+                            (systemSensorsValues.get(0) * Math.sin(
+                                    Math.toRadians(systemSensorsValues.get(1)) + ((DoubleConstant) constants.getFirst()).getValue()
                             )), 2
                         ));
                     }

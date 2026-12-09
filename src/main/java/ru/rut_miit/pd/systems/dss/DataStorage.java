@@ -61,8 +61,8 @@ public class DataStorage extends EngineSystem implements DataStorageSystem {
     private void init() {
         Sensor d01 = new Sensor(1, "Тензометр (левая ферма)", SensorFunctionType.StrainGauge);
         Sensor d02 = new Sensor(2, "Тензометр (правая ферма)", SensorFunctionType.StrainGauge);
-        Sensor d03 = new Sensor(3, "Прогибометр (левая ферма)", SensorFunctionType.DeflectionGauge);
-        Sensor d04 = new Sensor(4, "Прогибометр (правая ферма)", SensorFunctionType.DeflectionGauge);
+        Sensor d03 = new Sensor(3, "Прогибомер (левая ферма)", SensorFunctionType.DeflectionGauge);
+        Sensor d04 = new Sensor(4, "Прогибомер (правая ферма)", SensorFunctionType.DeflectionGauge);
         Sensor d05 = new Sensor(5, "Термометр", SensorFunctionType.Thermometer);
         Sensor d06 = new Sensor(6, "LVDT-датчик", SensorFunctionType.LvdtSensor);
         Sensor d07 = new Sensor(7, "ГНСС-ровер (dN)", SensorFunctionType.GnssSensorN);
